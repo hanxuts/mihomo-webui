@@ -500,7 +500,7 @@ export function SettingsPage() {
       </div>
 
       <PreferenceSection
-        title="关于 Mihomo 凝光控制台"
+        title="关于 ColorBoard"
         description="COUI 17 设计规范 · 界面信息"
       >
         <PreferenceRow
@@ -532,7 +532,7 @@ export function SettingsPage() {
         />
         <PreferenceRow
           title="界面版本"
-          description="Mihomo 凝光控制台"
+          description="ColorBoard"
           end={<span className="whitespace-nowrap text-[14px] font-medium text-[var(--text-1)]">v1.0.0</span>}
         />
       </PreferenceSection>

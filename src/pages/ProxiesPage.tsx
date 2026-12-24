@@ -38,6 +38,7 @@ import {
   isProxyAlive,
   isSelectableGroup,
   latestDelay,
+  orderProxyGroups,
   splitProxyName,
 } from '@/lib/proxy'
 import { cn } from '@/lib/utils'
@@ -99,15 +100,8 @@ export function ProxiesPage() {
       if (proxy.name === 'DIRECT' || proxy.name === 'REJECT') return false
       return !proxy.hidden || ['selector', 'urltest', 'fallback', 'loadbalance', 'relay'].includes(proxy.type.toLowerCase())
     })
-    const globalFirst = mode === 'global'
-    return [...all].sort((a, b) => {
-      if (globalFirst) {
-        if (a.name === 'GLOBAL') return -1
-        if (b.name === 'GLOBAL') return 1
-      }
-      return 0
-    })
-  }, [mode, proxyMap])
+    return orderProxyGroups(all, configQuery.data)
+  }, [configQuery.data, mode, proxyMap])
 
   const activeGroup = useMemo(
     () => groups.find((group) => group.name === selectedGroup) ?? groups[0] ?? null,

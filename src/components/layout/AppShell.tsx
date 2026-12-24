@@ -44,7 +44,7 @@ export function AppShell() {
         <div className="coui-card flex w-full max-w-[380px] flex-col items-center px-8 py-10 text-center">
           <BrandMark className="size-12 rounded-[14px]" />
           <p className="mt-4 text-[18px] leading-[1.36] font-[550] text-[var(--text-1)]">
-            Mihomo 凝光控制台
+            ColorBoard
           </p>
           <p className="mt-1.5 text-[13px] leading-[1.38] text-[var(--text-2)]">
             正在探测 mihomo 控制器，请稍候…

@@ -51,7 +51,7 @@ jobs:
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
             TAG="${{ github.ref_name }}"
-            TITLE="Mihomo WebUI $TAG"
+            TITLE="ColorBoard $TAG"
           else
             TAG="latest"
             TITLE="Latest build"

@@ -151,6 +151,12 @@ export interface MihomoConfig {
   sniffer?: Record<string, unknown>
   dns?: Record<string, unknown>
   'external-controller'?: string
+  'proxy-groups'?: Array<{
+    name?: string
+    type?: string
+    proxies?: string[]
+    [key: string]: unknown
+  }>
   [key: string]: unknown
 }
 

@@ -1,4 +1,19 @@
-import type { ProxyItem, ProxyProvider, SubscriptionInfo } from '@/types/mihomo'
+import type { MihomoConfig, ProxyItem, ProxyProvider, SubscriptionInfo } from '@/types/mihomo'
+
+export function orderProxyGroups(groups: ProxyItem[], config: MihomoConfig | undefined): ProxyItem[] {
+  const configuredNames: Record<string, number> = {}
+  for (const [index, group] of (config?.['proxy-groups'] ?? []).entries()) {
+    if (typeof group.name === 'string') configuredNames[group.name] = index
+  }
+  return groups
+    .map((group, index) => ({ group, index }))
+    .sort((a, b) => {
+      const aOrder = configuredNames[a.group.name] ?? Number.MAX_SAFE_INTEGER
+      const bOrder = configuredNames[b.group.name] ?? Number.MAX_SAFE_INTEGER
+      return aOrder - bOrder || a.index - b.index
+    })
+    .map(({ group }) => group)
+}
 
 export function isGroup(proxy: ProxyItem | undefined | null): proxy is ProxyItem & { all: string[] } {
   return Boolean(proxy && Array.isArray(proxy.all))

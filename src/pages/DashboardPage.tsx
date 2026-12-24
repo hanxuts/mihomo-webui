@@ -38,7 +38,7 @@ import {
 } from '@/lib/format'
 import { groupTypeDescription, isGroup, latestDelay, splitProxyName } from '@/lib/proxy'
 import { cn } from '@/lib/utils'
-import type { ProxyItem, ProxyMode } from '@/types/mihomo'
+import type { ProxyItem, ProxyMode, RuleItem } from '@/types/mihomo'
 
 const TrafficChart = lazy(() =>
   import('@/components/charts/TrafficChart').then((module) => ({ default: module.TrafficChart })),
@@ -51,7 +51,11 @@ interface ExitResolution {
   label: string
 }
 
-function resolveExit(mode: ProxyMode | string | undefined, proxies: Record<string, ProxyItem>): ExitResolution {
+function resolveExit(
+  mode: ProxyMode | string | undefined,
+  proxies: Record<string, ProxyItem>,
+  rules: RuleItem[] = [],
+): ExitResolution {
   if (mode === 'direct') {
     return {
       groupName: null,
@@ -60,11 +64,14 @@ function resolveExit(mode: ProxyMode | string | undefined, proxies: Record<strin
       label: 'DIRECT',
     }
   }
+  const fallbackTarget = rules
+    .slice()
+    .reverse()
+    .find((rule) => rule.type.toUpperCase() === 'MATCH')?.proxy
+  const preferredName = mode === 'global' ? 'GLOBAL' : fallbackTarget
   const entries = Object.values(proxies)
-  let current: ProxyItem | undefined
-  if (mode === 'global') {
-    current = proxies.GLOBAL
-  } else {
+  let current = preferredName ? proxies[preferredName] : undefined
+  if (!current && mode !== 'global') {
     current = entries.find(
       (item) =>
         isGroup(item) &&
@@ -76,6 +83,9 @@ function resolveExit(mode: ProxyMode | string | undefined, proxies: Record<strin
   if (!current) {
     return { groupName: null, chain: ['DIRECT'], node: proxies.DIRECT ?? null, label: 'DIRECT' }
   }
+  if (!isGroup(current)) {
+    return { groupName: null, chain: [current.name], node: current, label: current.name }
+  }
   const topGroup = current.name
   const chain: string[] = []
   const visited = new Set<string>()
@@ -83,9 +93,11 @@ function resolveExit(mode: ProxyMode | string | undefined, proxies: Record<strin
   while (cursor && !visited.has(cursor.name)) {
     visited.add(cursor.name)
     chain.push(cursor.name)
-    if (!isGroup(cursor)) break
-    const nextName: string | undefined =
-      typeof cursor.now === 'string' ? cursor.now : cursor.all[0]
+    const nextName: string | undefined = isGroup(cursor)
+      ? typeof cursor.now === 'string'
+        ? cursor.now
+        : cursor.all[0]
+      : undefined
     if (!nextName) break
     const next: ProxyItem | undefined = proxies[nextName]
     if (!next) {
@@ -161,6 +173,7 @@ export function DashboardPage() {
   const notify = useNotify()
   const configQuery = useMihomoQuery('config')
   const proxiesQuery = useMihomoQuery('proxies')
+  const rulesQuery = useMihomoQuery('rules')
   const connectionsQuery = useMihomoQuery('connections')
   const [modePending, setModePending] = useState<ProxyMode | null>(null)
   const [testingAll, setTestingAll] = useState(false)
@@ -171,7 +184,10 @@ export function DashboardPage() {
   const connections = useMemo(() => snapshot?.connections ?? [], [snapshot])
   const mode = (configQuery.data?.mode as ProxyMode | undefined) ?? 'rule'
   const isDemo = client?.kind === 'demo'
-  const exit = useMemo(() => resolveExit(mode, proxyMap), [mode, proxyMap])
+  const exit = useMemo(
+    () => resolveExit(mode, proxyMap, rulesQuery.data ?? []),
+    [mode, proxyMap, rulesQuery.data],
+  )
 
   const visibleGroups = useMemo(
     () =>

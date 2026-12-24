@@ -76,8 +76,14 @@ function NotificationBell() {
         ) : null}
       </BasePopover.Trigger>
       <BasePopover.Portal>
-        <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16}>
-          <BasePopover.Popup className="coui-material-pop w-[min(370px,calc(100vw-32px))] rounded-[24px] p-2 outline-none transition-[opacity,transform] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+        <BasePopover.Positioner
+          side="bottom"
+          align="end"
+          sideOffset={8}
+          collisionPadding={16}
+          className="z-[100]"
+        >
+          <BasePopover.Popup className="coui-material-pop max-h-[calc(100dvh-84px)] w-[min(370px,calc(100vw-32px))] overflow-y-auto rounded-[24px] p-2 outline-none transition-[opacity,transform] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
             <BasePopover.Title className="px-2 pt-1 pb-2 text-[16px] leading-[1.36] font-medium text-[var(--text-1)]">
               最近告警
             </BasePopover.Title>

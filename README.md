@@ -1,10 +1,12 @@
-# Mihomo 凝光控制台
+# ColorBoard
 
-一款以 ColorOS「凝光」视觉语言为灵感的全功能 **mihomo WebUI**。基于 React 19、TypeScript、Vite、Tailwind CSS 4、Base UI 与 Liqui Glass 构建，既可直接托管在 mihomo 的 `external-ui` 下，也能以独立静态站点运行。
+一款面向 mihomo 的全功能网络控制面板。基于 React 19、TypeScript、Vite、Tailwind CSS 4、Base UI 与 COUI 17 构建，既可直接托管在 mihomo 的 `external-ui` 下，也能以独立静态站点运行。
 
 当未检测到可用的 mihomo 控制器时，界面会自动载入明确标识的**本地演示模式**，让所有页面与交互在没有内核的环境下也能被完整体验；连接真实控制器后，所有读取与写操作均通过 mihomo 外部控制 API 实时生效。
 
 ## 功能一览
+
+ColorBoard 是面向 mihomo 的网络控制面板，支持实时监控、代理管理、规则与配置操作。
 
 | 模块 | 能力 |
 | --- | --- |
@@ -15,9 +17,9 @@
 | 实时连接 | WebSocket 连接快照、搜索/筛选/排序、链路与流量详情、终止单条连接与全部连接 |
 | 运行日志 | 实时日志终端、级别筛选、关键词高亮、暂停缓存、自动滚动、复制与导出 `.log` |
 | 配置中心 | 端口、模式、IPv6、TUN、Geo 更新等运行时参数；YAML 内容或文件路径热重载；缓存清理与内核重启 |
-| 偏好设置 | 浅色/深色/跟随系统、三套环境光氛围、三档玻璃质感、减少动态效果、控制器连接与多方案管理 |
+| 偏好设置 | 浅色/深色/跟随系统、减少动态效果、控制器连接与多方案管理 |
 
-界面支持响应式布局、键盘快捷键 `Ctrl/Cmd + K` 命令面板、减少动态效果与 `prefers-reduced-motion`，并针对低性能设备提供更轻量的「稳重」玻璃档位。
+界面支持响应式布局、键盘快捷键 `Ctrl/Cmd + K` 命令面板，以及 `prefers-reduced-motion`。
 
 ## 快速开始
 
@@ -85,7 +87,7 @@ WebSocket 日志、流量、内存与连接流通过 `?token=<secret>` 查询参
 ## 技术栈
 
 - **框架**：React 19、TypeScript 7、Vite 8、React Router 7（HashRouter）
-- **样式与组件**：Tailwind CSS 4、Base UI 1.10、Liqui Glass 0.8、Motion、Lucide
+- **样式与组件**：Tailwind CSS 4、Base UI 1.10、COUI 17、Motion、Lucide
 - **数据与图表**：TanStack Query 5、TanStack Table 8、ECharts 6（按需模块注册并异步加载）
 - **质量工具**：Oxlint、Playwright Core（复用系统 Edge 进行端到端验证）
 
@@ -97,7 +99,7 @@ src/
     charts/       ECharts 流量图表
     layout/       侧栏、顶栏、命令面板、应用外壳
     shared/       徽章、图标、空状态、表单控件、迷你图等
-    ui/           Liqui Glass 按钮 / 输入 / 弹窗 / Toast 基础组件
+    ui/           COUI 17 按钮 / 输入 / 弹窗 / Toast 基础组件
   context/        外观与 mihomo 连接 / 操作 / 流状态
   hooks/          React Query 与通知封装
   lib/            REST / WebSocket 客户端、演示引擎、格式化与工具函数

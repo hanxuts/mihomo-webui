@@ -271,7 +271,7 @@ try {
   await waitHeading(page, '资源中心')
   await page.getByRole('button', { name: /查看全部节点（11）/ }).click()
   const nodeDialog = page.locator('[role="dialog"]:not([data-type])')
-  await nodeDialog.getByText('流光机场 · 节点列表').waitFor()
+  await nodeDialog.getByText('ColorBoard 节点 · 节点列表').waitFor()
   assert(
     (await nodeDialog.locator('ul[aria-label="提供者节点"] > li').count()) >= 11,
     '提供者详情应列出 11 个节点',
@@ -557,7 +557,7 @@ try {
   } finally {
     await legacy.context.close()
   }
-  ok('旧外观 seed 迁移：忽略氛围/玻璃并保留主题与减少动效')
+  ok('旧外观 seed 迁移：忽略旧装饰并保留主题与减少动效')
 
   // Invalid / missing / corrupt storage falls back to defaults and stays usable
   const badSeeds = [null, '{bad', 'null', JSON.stringify({ theme: 'unknown', reduceMotion: 'yes' })]

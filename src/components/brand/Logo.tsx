@@ -26,10 +26,7 @@ export function BrandLockup({ compact = false }: { compact?: boolean }) {
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-[var(--text-1)]">
-            Mihomo
-          </span>
-          <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-[1px] text-[10px] font-medium text-[var(--accent-text)]">
-            凝光
+            ColorBoard
           </span>
         </div>
       </div>
