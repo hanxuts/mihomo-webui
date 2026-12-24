@@ -20,8 +20,7 @@ export function isGroup(proxy: ProxyItem | undefined | null): proxy is ProxyItem
 }
 
 export function isSelectableGroup(proxy: ProxyItem | undefined | null): boolean {
-  if (!proxy || !isGroup(proxy)) return false
-  return ['selector', 'urltest', 'fallback'].includes(proxy.type.toLowerCase())
+  return isGroup(proxy)
 }
 
 export function latestDelay(proxy: ProxyItem | undefined | null): number {

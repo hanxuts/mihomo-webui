@@ -239,6 +239,18 @@ try {
     (await page.locator('main h2, main section h2').filter({ hasText: '自动选择' }).count()) > 0,
     'URLTest 策略组应打开',
   )
+  const groupLabels = await page.locator('aside button').evaluateAll((buttons) =>
+    buttons.map((button) => button.textContent?.trim() ?? ''),
+  )
+  assert(groupLabels[0]?.includes('流媒体'), '策略组应按 mihomo 配置顺序显示')
+  const customGroupButton = page.locator('aside button').filter({ hasText: '自定义策略' }).first()
+  await customGroupButton.click()
+  await page.waitForTimeout(350)
+  assert((await page.getByText('新加坡 · 星河 01', { exact: false }).count()) > 0, '自定义策略组应显示代理节点')
+  await page.getByRole('button', { name: '设为出口' }).first().click()
+  await toast(page, '出口已切换')
+  await page.locator('aside button').filter({ hasText: '自动选择' }).first().click()
+  await page.waitForTimeout(350)
   await page.getByRole('button', { name: '测试策略组延迟' }).click()
   await toast(page, '测速完成', 12000)
   const autoGroupCard = page.locator('article').filter({ hasText: '东京 · 樱雾 02' }).first()

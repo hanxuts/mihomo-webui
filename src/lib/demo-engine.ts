@@ -406,6 +406,16 @@ export class DemoEngine {
     'allow-lan': true,
     'bind-address': '127.0.0.1',
     mode: 'rule',
+    'proxy-groups': [
+      { name: '🎬 流媒体' },
+      { name: '🧩 自定义策略' },
+      { name: '🚀 节点选择' },
+      { name: '⚡ 自动选择' },
+      { name: '🤖 AI 服务' },
+      { name: '📱 国内直连' },
+      { name: '🐟 漏网之鱼' },
+      { name: '🛑 广告拦截' },
+    ],
     'log-level': 'info',
     ipv6: true,
     'tcp-concurrent': true,
@@ -561,6 +571,12 @@ export class DemoEngine {
       'Selector',
       ['REJECT', 'DIRECT', '🚀 节点选择'],
       'REJECT',
+    )
+    this.proxies['🧩 自定义策略'] = group(
+      '🧩 自定义策略',
+      'Smart',
+      ['🇸🇬 新加坡 · 星河 01', '🇯🇵 东京 · 樱雾 01', 'DIRECT'],
+      '🇸🇬 新加坡 · 星河 01',
     )
     this.proxies.GLOBAL = group(
       'GLOBAL',
@@ -1067,12 +1083,8 @@ export class DemoEngine {
     const group = this.proxies[groupName]
     if (!group || !Array.isArray(group.all)) throw new Error('未找到对应的策略组')
     if (!group.all.includes(name)) throw new Error('该节点不在当前策略组中')
-    const type = group.type.toLowerCase()
-    if (!['selector', 'urltest', 'fallback'].includes(type)) {
-      throw new Error('该策略组由内核自动调度，不支持手动选择')
-    }
     group.now = name
-    if (type !== 'selector') group.fixed = name
+    if (group.type.toLowerCase() !== 'selector') group.fixed = name
   }
 
   clearProxyFixed(groupName: string): void {

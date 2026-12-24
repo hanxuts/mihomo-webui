@@ -98,7 +98,7 @@ export function ProxiesPage() {
       if (!isGroup(proxy)) return false
       if (proxy.name === 'GLOBAL') return mode === 'global'
       if (proxy.name === 'DIRECT' || proxy.name === 'REJECT') return false
-      return !proxy.hidden || ['selector', 'urltest', 'fallback', 'loadbalance', 'relay'].includes(proxy.type.toLowerCase())
+      return !proxy.hidden
     })
     return orderProxyGroups(all, configQuery.data)
   }, [configQuery.data, mode, proxyMap])
