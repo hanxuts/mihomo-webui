@@ -34,7 +34,7 @@ export interface MihomoClient {
   getConnections(): Promise<ConnectionsSnapshot>
   selectProxy(group: string, name: string): Promise<void>
   clearProxyFixed(group: string): Promise<void>
-  testProxy(name: string): Promise<number>
+  testProxy(name: string, provider?: string): Promise<number>
   testGroup(group: string): Promise<Record<string, number>>
   closeConnection(id: string): Promise<void>
   closeAllConnections(): Promise<void>

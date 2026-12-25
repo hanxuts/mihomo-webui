@@ -75,7 +75,7 @@ interface MihomoActionsValue {
   patchConfigs: (patch: ConfigPatch, delayMs?: number) => Promise<boolean>
   selectProxy: (group: string, name: string) => Promise<boolean>
   clearProxyFixed: (group: string) => Promise<boolean>
-  testProxy: (name: string) => Promise<number | null>
+  testProxy: (name: string, provider?: string) => Promise<number | null>
   testGroup: (group: string) => Promise<Record<string, number> | null>
   closeConnection: (id: string) => Promise<boolean>
   closeAllConnections: () => Promise<boolean>
@@ -530,8 +530,8 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
         runBoolean((active) => active.clearProxyFixed(group), {
           invalidates: ['proxies', 'proxyProviders'],
         }),
-      testProxy: (name) =>
-        run((active) => active.testProxy(name), {
+      testProxy: (name, provider) =>
+        run((active) => active.testProxy(name, provider), {
           invalidates: ['proxies', 'proxyProviders'],
         }),
       testGroup: (group) =>

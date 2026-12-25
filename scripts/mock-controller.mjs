@@ -347,6 +347,22 @@ export function startMockController({ port = 19090, secret = 'test-secret' } = {
         json(res, 200, { providers: state.proxyProviders })
         return
       }
+      match = path.match(/^\/providers\/proxies\/([^/]+)\/(.+)\/healthcheck$/)
+      if (method === 'GET' && match) {
+        const provider = state.proxyProviders[match[1]]
+        const node = provider?.proxies?.find((item) => item.name === match[2])
+        if (!node) {
+          json(res, 404, { message: 'proxy not found' })
+          return
+        }
+        const delay = 66
+        node.history = [
+          ...(node.history ?? []).slice(-9),
+          { time: new Date().toISOString(), delay },
+        ]
+        json(res, 200, { delay })
+        return
+      }
       match = path.match(/^\/providers\/proxies\/(.+)\/healthcheck$/)
       if (method === 'GET' && match) {
         const provider = state.proxyProviders[match[1]]

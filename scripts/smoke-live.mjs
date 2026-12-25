@@ -135,6 +135,12 @@ try {
   await providerRow.locator('[aria-pressed]').click()
   await providerRow.locator('[aria-pressed=true]').waitFor()
   assert(custom.now === '节点甲', '自定义组应通过 PUT 切换订阅节点')
+  await providerRow.getByRole('button', { name: '测试 节点甲 延迟' }).click()
+  await toast('节点可用', 9000)
+  assert(
+    mock.requests.some((request) => request.path === '/providers/proxies/测试订阅/节点甲/healthcheck'),
+    '订阅节点测速应调用提供者节点 healthcheck 端点',
+  )
   await go('#/')
   await page.getByRole('heading', { name: /网络运行/ }).waitFor()
   await page.getByRole('button', { name: '一键测速' }).click()
@@ -144,7 +150,7 @@ try {
   mock.state.proxies = original
   delete mock.state.config['proxy-groups']
   subscription.pop()
-  ok('策略组完整/部分/缺失配置排序，隐藏组过滤、自定义类型、嵌套组与订阅节点搜索切换')
+  ok('策略组完整/部分/缺失配置排序，隐藏组过滤、自定义类型、嵌套组、订阅节点搜索切换与测速')
 
   await go('#/providers')
   await page.getByRole('heading', { name: '资源中心', level: 1 }).waitFor()

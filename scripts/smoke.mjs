@@ -109,20 +109,20 @@ try {
 
   // Dashboard modes, exit chain and keyboard interaction on the radiogroup
   const networkRegion = page.getByRole('region', { name: '网络状态' })
+  const dashboardText = await page.locator('main').textContent()
+  assert(
+    !dashboardText.includes('当前出口') &&
+      !dashboardText.includes('策略组总览') &&
+      !dashboardText.includes('最近动态'),
+    '首页不应显示已移除的当前出口、策略组总览与最近动态',
+  )
   await page.getByRole('radio', { name: '全局', exact: true }).click()
   await toast(page, '已切换为全局模式')
   assert((await networkRegion.textContent()).includes('全局模式'), '模式卡片应显示全局模式')
-  await page.getByRole('link', { name: '管理代理节点' }).click()
-  const picker = page.locator('[role="dialog"]:not([data-type])')
-  await picker.getByRole('heading', { name: 'GLOBAL' }).waitFor()
-  await picker.getByRole('button', { name: '关闭', exact: true }).click()
-  await picker.waitFor({ state: 'hidden' })
-  await page.goBack()
-  await waitHeading(page, '网络运行')
   await page.waitForTimeout(350)
   await page.getByRole('radio', { name: '直连', exact: true }).click()
   await toast(page, '已切换为直连模式')
-  assert((await page.locator('main').textContent()).includes('出口为 DIRECT'), '直连模式应解析为 DIRECT 出口')
+  assert((await networkRegion.textContent()).includes('直连模式'), '直连模式应显示在模式卡片')
   await page.waitForTimeout(350)
   const modeGroup = page.getByRole('radiogroup', { name: '代理模式' })
   await modeGroup.getByRole('radio', { name: '规则', exact: true }).click()
@@ -146,7 +146,7 @@ try {
   assert(tabIndexes.filter((value) => value === 0).length === 1, '单选组在 Tab 序列中只能有一项')
   await page.getByRole('button', { name: '一键测速' }).click()
   await toast(page, '已完成 8 个策略组测速', 12000)
-  ok('概览模式切换、出口链路解析、键盘单选组与一键测速')
+  ok('概览模式切换、已移除区块隐藏、键盘单选与一键测速')
 
   // Command palette (Ctrl+K / Meta+K, keyboard selection, no match, Escape)
   await page.keyboard.press('Control+K')
@@ -237,6 +237,7 @@ try {
   await go(page, '#/proxies')
   await waitHeading(page, '代理节点')
   const groups = page.getByRole('list', { name: '策略组' }).getByRole('button')
+  const picker = page.locator('[role="dialog"]:not([data-type])')
   const expectedGroups = ['流媒体', '自定义策略', '节点选择', '自动选择', 'AI 服务', '国内直连', '漏网之鱼', '广告拦截']
   await groups.nth(7).waitFor()
   const labels = await groups.evaluateAll(items => items.map(item => item.getAttribute('aria-label')))
@@ -279,14 +280,10 @@ try {
   await groups.nth(2).click()
   await rows.filter({ hasText: '东京 · 樱雾 02' }).locator('[aria-pressed]').click()
   await toast(page, '出口已切换')
+  await page.waitForFunction(() => document.querySelectorAll('ul[aria-label="策略组"] li')[2]?.textContent?.includes('东京 · 樱雾 02'))
+  assert((await page.locator('ul[aria-label="策略组"] li').nth(2).textContent())?.includes('东京 · 樱雾 02'), '策略组入口应反映所选出口')
   await picker.getByRole('button', { name: '关闭', exact: true }).click()
   await picker.waitFor({ state: 'hidden' })
-  await go(page, '#/')
-  await page.waitForTimeout(500)
-  assert(
-    (await page.getByRole('region', { name: '网络状态' }).textContent()).includes('东京 · 樱雾 02'),
-    '概览应反映所选出口',
-  )
   ok('策略组切换、单节点/整组测速、固定与恢复自动')
 
   // Providers page

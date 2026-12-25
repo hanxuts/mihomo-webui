@@ -185,13 +185,12 @@ export class LiveClient implements MihomoClient {
     await this.request<void>(`/proxies/${encodePath(group)}`, { method: 'DELETE' }, { raw: true })
   }
 
-  async testProxy(name: string): Promise<number> {
+  async testProxy(name: string, provider?: string): Promise<number> {
     const url = encodeURIComponent(DEFAULT_TEST_URL)
-    const data = await this.request<{ delay?: number }>(
-      `/proxies/${encodePath(name)}/delay?timeout=5000&url=${url}`,
-      {},
-      { timeoutMs: 9000 },
-    )
+    const path = provider
+      ? `/providers/proxies/${encodePath(provider)}/${encodePath(name)}/healthcheck?timeout=5000&url=${url}`
+      : `/proxies/${encodePath(name)}/delay?timeout=5000&url=${url}`
+    const data = await this.request<{ delay?: number }>(path, {}, { timeoutMs: 9000 })
     return Number(data?.delay ?? 0)
   }
 

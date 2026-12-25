@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     path: '/',
     label: '网络概览',
-    description: '实时流量、核心状态与当前出口',
+    description: '实时流量、核心状态与运行指标',
     icon: LayoutDashboard,
     group: '工作台',
     keywords: 'dashboard overview home 首页 仪表盘 概览',

@@ -3,19 +3,15 @@ import {
   Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
-  ChevronRight,
   Cpu,
-  Gauge,
   Globe2,
   ListTree,
   Route,
   Zap,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
-import { DelayBadge, LevelBadge, SoftBadge, TypeBadge } from '@/components/shared/Badges'
+import { SoftBadge } from '@/components/shared/Badges'
 import { MiniBars, Sparkline } from '@/components/shared/Sparkline'
-import { ProxyGlyph } from '@/components/shared/ProxyGlyph'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SegmentedControl, Spinner } from '@/components/shared/Controls'
 import { Button } from '@/components/ui/button'
@@ -29,92 +25,17 @@ import { useMihomoQuery } from '@/hooks/useMihomoQuery'
 import { useNotify } from '@/hooks/useNotify'
 import {
   formatBytes,
-  formatClock,
   formatCount,
   formatSpeed,
   modeLabel,
-  modeShortLabel,
   splitSpeed,
 } from '@/lib/format'
-import { groupTypeDescription, isGroup, latestDelay, splitProxyName } from '@/lib/proxy'
-import { cn } from '@/lib/utils'
-import type { ProxyItem, ProxyMode, RuleItem } from '@/types/mihomo'
+import { isGroup } from '@/lib/proxy'
+import type { ProxyMode } from '@/types/mihomo'
 
 const TrafficChart = lazy(() =>
   import('@/components/charts/TrafficChart').then((module) => ({ default: module.TrafficChart })),
 )
-
-interface ExitResolution {
-  groupName: string | null
-  chain: string[]
-  node: ProxyItem | null
-  label: string
-}
-
-function resolveExit(
-  mode: ProxyMode | string | undefined,
-  proxies: Record<string, ProxyItem>,
-  rules: RuleItem[] = [],
-): ExitResolution {
-  if (mode === 'direct') {
-    return {
-      groupName: null,
-      chain: ['DIRECT'],
-      node: proxies.DIRECT ?? { name: 'DIRECT', type: 'Direct', alive: true },
-      label: 'DIRECT',
-    }
-  }
-  const fallbackTarget = rules
-    .slice()
-    .reverse()
-    .find((rule) => rule.type.toUpperCase() === 'MATCH')?.proxy
-  const preferredName = mode === 'global' ? 'GLOBAL' : fallbackTarget
-  const entries = Object.values(proxies)
-  let current = preferredName ? proxies[preferredName] : undefined
-  if (!current && mode !== 'global') {
-    current = entries.find(
-      (item) =>
-        isGroup(item) &&
-        item.name !== 'GLOBAL' &&
-        !item.hidden &&
-        item.type.toLowerCase() === 'selector',
-    )
-  }
-  if (!current) {
-    return { groupName: null, chain: ['DIRECT'], node: proxies.DIRECT ?? null, label: 'DIRECT' }
-  }
-  if (!isGroup(current)) {
-    return { groupName: null, chain: [current.name], node: current, label: current.name }
-  }
-  const topGroup = current.name
-  const chain: string[] = []
-  const visited = new Set<string>()
-  let cursor: ProxyItem | undefined = current
-  while (cursor && !visited.has(cursor.name)) {
-    visited.add(cursor.name)
-    chain.push(cursor.name)
-    const nextName: string | undefined = isGroup(cursor)
-      ? typeof cursor.now === 'string'
-        ? cursor.now
-        : cursor.all[0]
-      : undefined
-    if (!nextName) break
-    const next: ProxyItem | undefined = proxies[nextName]
-    if (!next) {
-      chain.push(nextName)
-      cursor = undefined
-      break
-    }
-    cursor = next
-  }
-  const node = cursor && !isGroup(cursor) ? cursor : null
-  return {
-    groupName: topGroup,
-    chain,
-    node,
-    label: node?.name ?? chain[chain.length - 1] ?? '未知',
-  }
-}
 
 function SectionHeading({
   title,
@@ -169,11 +90,10 @@ export function DashboardPage() {
   const { resolvedTheme, resolvedReduceMotion } = useAppearance()
   const { client, demoReason } = useMihomoCore()
   const { setMode, testGroup } = useMihomoActions()
-  const { trafficHistory, currentTraffic, memory, logs } = useMihomoStream()
+  const { trafficHistory, currentTraffic, memory } = useMihomoStream()
   const notify = useNotify()
   const configQuery = useMihomoQuery('config')
   const proxiesQuery = useMihomoQuery('proxies')
-  const rulesQuery = useMihomoQuery('rules')
   const connectionsQuery = useMihomoQuery('connections')
   const [modePending, setModePending] = useState<ProxyMode | null>(null)
   const [testingAll, setTestingAll] = useState(false)
@@ -184,10 +104,6 @@ export function DashboardPage() {
   const connections = useMemo(() => snapshot?.connections ?? [], [snapshot])
   const mode = (configQuery.data?.mode as ProxyMode | undefined) ?? 'rule'
   const isDemo = client?.kind === 'demo'
-  const exit = useMemo(
-    () => resolveExit(mode, proxyMap, rulesQuery.data ?? []),
-    [mode, proxyMap, rulesQuery.data],
-  )
 
   const visibleGroups = useMemo(
     () =>
@@ -247,21 +163,19 @@ export function DashboardPage() {
 
   const downSplit = splitSpeed(currentTraffic.down)
   const upSplit = splitSpeed(currentTraffic.up)
-  const exitParts = splitProxyName(exit.label)
-  const topThreeGroups = visibleGroups.slice(0, 5)
   const dataSourceText = isDemo ? '当前展示由本地引擎生成的模拟数据，不代表真实内核状态。' : '所有操作均通过 mihomo 外部控制器实时生效。'
 
   return (
     <div className="min-w-0">
       <PageHeader
         title="网络运行"
-        description={`当前以 ${modeLabel(mode)} 调度流量，出口为 ${exit.label}。 ${dataSourceText}`}
+        description={`当前以 ${modeLabel(mode)} 调度流量。 ${dataSourceText}`}
         actions={<span className="coui-tabular text-[12px] text-[var(--text-3)]">{dateLabel}</span>}
       />
 
       <section aria-label="网络状态" className="coui-card mb-4 min-w-0 p-4 sm:p-5">
-        <SectionHeading title="网络状态" description="当前模式、数据源与出口" />
-        <dl className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+        <SectionHeading title="网络状态" description="当前模式与数据源" />
+        <dl className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="coui-inset min-w-0 p-3">
             <dt className="text-[12px] font-medium text-[var(--text-2)]">当前模式</dt>
             <dd className="mt-1 break-words text-[16px] font-medium text-[var(--text-1)]">{modeLabel(mode)}</dd>
@@ -275,18 +189,6 @@ export function DashboardPage() {
               {isDemo && demoReason ? (
                 <p className="mt-1.5 break-words text-[12px] text-[var(--text-3)]">{demoReason}</p>
               ) : null}
-            </dd>
-          </div>
-          <div className="coui-inset min-w-0 p-3">
-            <dt className="text-[12px] font-medium text-[var(--text-2)]">当前出口</dt>
-            <dd className="mt-1 flex min-w-0 items-center gap-2">
-              <ProxyGlyph
-                proxy={exit.node}
-                name={exit.label}
-                type={exit.node?.type ?? 'Direct'}
-                size="sm"
-              />
-              <span className="min-w-0 break-words text-[16px] font-medium text-[var(--text-1)]">{exit.label}</span>
             </dd>
           </div>
         </dl>
@@ -418,8 +320,8 @@ export function DashboardPage() {
         </MetricCard>
       </section>
 
-      <section className="mb-4 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
-        <article className="coui-card min-w-0 p-4 sm:p-5 xl:col-span-8">
+      <section className="mb-4">
+        <article className="coui-card min-w-0 p-4 sm:p-5">
           <SectionHeading
             title="实时流量"
             description="最近 60 秒 · 每秒采样 · 单位自动换算"
@@ -446,200 +348,6 @@ export function DashboardPage() {
               />
             </Suspense>
           </div>
-        </article>
-
-        <article className="coui-card flex min-w-0 flex-col p-4 sm:p-5 xl:col-span-4">
-          <SectionHeading
-            title="当前出口"
-            description="按当前模式实时解析链路"
-            action={<SoftBadge tone="accent">{modeShortLabel(mode)}</SoftBadge>}
-          />
-          <div className="mt-4 flex min-w-0 items-center gap-3.5">
-            <ProxyGlyph
-              proxy={exit.node}
-              name={exit.label}
-              type={exit.node?.type ?? 'Direct'}
-              size="xl"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-[18px] leading-[1.3] font-[550] text-[var(--text-1)]">
-                {exitParts.title || exit.label}
-              </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <TypeBadge type={exit.node?.type ?? 'Direct'} />
-                {exit.node?.type.toLowerCase() !== 'direct' && exit.node?.type.toLowerCase() !== 'reject' ? (
-                  <DelayBadge delay={latestDelay(exit.node)} alive={exit.node?.alive !== false} prefix />
-                ) : (
-                  <SoftBadge tone="accent">无需代理</SoftBadge>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="coui-inset mt-4 min-w-0 p-3.5">
-            <p className="text-[12px] font-medium text-[var(--text-3)]">Routing chain</p>
-            <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2">
-              {exit.chain.map((name, index) => (
-                <span key={`${name}-${index}`} className="contents">
-                  {index > 0 ? <ChevronRight size={13} className="flex-none text-[var(--text-3)]" /> : null}
-                  <span
-                    className={cn(
-                      'max-w-full break-words rounded-full px-2.5 py-1 text-[12px] font-medium',
-                      index === exit.chain.length - 1
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'bg-[var(--chip-bg)] text-[var(--text-2)]',
-                    )}
-                  >
-                    {name}
-                  </span>
-                </span>
-              ))}
-            </div>
-            <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-2)]">
-              {mode === 'direct'
-                ? '直连模式下所有流量绕过代理，直接由本地网络发出。'
-                : mode === 'global'
-                  ? '全局模式使用 GLOBAL 策略组中的当前选择处理所有连接。'
-                  : '规则模式根据规则列表逐条匹配，并交由对应策略组选择出口。'}
-            </p>
-          </div>
-
-          <div className="mt-auto grid grid-cols-1 gap-2 pt-4 sm:grid-cols-2">
-            <Link
-              to={exit.groupName ? `/proxies?group=${encodeURIComponent(exit.groupName)}` : '/proxies'}
-              className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3 text-[13px] font-medium text-white transition hover:brightness-105"
-            >
-              管理代理节点
-              <ChevronRight size={13} className="flex-none" />
-            </Link>
-            <Link
-              to="/connections"
-              className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[var(--secondary-button)] px-3 text-[13px] font-medium text-[var(--text-1)] transition hover:bg-[var(--hover-layer)]"
-            >
-              查看连接
-              <ChevronRight size={13} className="flex-none" />
-            </Link>
-          </div>
-        </article>
-      </section>
-
-      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
-        <article className="coui-card min-w-0 p-4 sm:p-5 xl:col-span-7">
-          <SectionHeading
-            title="策略组总览"
-            description={`${visibleGroups.length} 个策略组正在参与分流`}
-            action={
-              <Link
-                to="/proxies"
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-text)] hover:underline"
-              >
-                全部节点
-                <ChevronRight size={13} />
-              </Link>
-            }
-          />
-          <div className="mt-4 space-y-1">
-            {topThreeGroups.length === 0 ? (
-              <div className="coui-inset px-4 py-8 text-center text-[13px] text-[var(--text-2)]">
-                暂无策略组数据
-              </div>
-            ) : (
-              topThreeGroups.map((group) => {
-                const selected = proxiesQuery.data?.[group.now ?? ''] ?? null
-                const selectedDelay = isGroup(selected) ? 0 : latestDelay(selected)
-                const selectedAlive = selected ? selected.alive !== false : true
-                return (
-                  <Link
-                    key={group.name}
-                    to={`/proxies?group=${encodeURIComponent(group.name)}`}
-                    className="group flex min-w-0 items-center gap-3 rounded-[12px] px-2.5 py-2.5 transition hover:bg-[var(--hover-layer)]"
-                  >
-                    <ProxyGlyph proxy={group} size="md" />
-                    <div className="min-w-0 flex-[0.9]">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <p className="min-w-0 break-words text-[13px] font-medium text-[var(--text-1)]">{group.name}</p>
-                        <TypeBadge type={group.type} className="hidden sm:inline-flex" />
-                      </div>
-                      <p className="mt-0.5 text-[12px] break-words text-[var(--text-3)]">
-                        {group.all?.length ?? 0} 个候选项 · {groupTypeDescription(group.type)}
-                      </p>
-                    </div>
-                    <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 sm:flex">
-                      {selected ? (
-                        <>
-                          <ProxyGlyph proxy={selected} size="sm" />
-                          <span className="min-w-0 max-w-[180px] break-words text-[12px] font-medium text-[var(--text-1)]">
-                            {selected.name}
-                          </span>
-                          {selected.type.toLowerCase() === 'direct' ? (
-                            <SoftBadge tone="accent">直连</SoftBadge>
-                          ) : (
-                            <DelayBadge delay={selectedDelay} alive={selectedAlive} prefix />
-                          )}
-                        </>
-                      ) : (
-                        <span className="min-w-0 break-words text-[12px] text-[var(--text-2)]">{group.now ?? '自动'}</span>
-                      )}
-                    </div>
-                    <ChevronRight
-                      size={15}
-                      className="flex-none text-[var(--text-3)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
-                    />
-                  </Link>
-                )
-              })
-            )}
-          </div>
-        </article>
-
-        <article className="coui-card min-w-0 p-4 sm:p-5 xl:col-span-5">
-          <SectionHeading
-            title="最近动态"
-            description="来自内核日志流的最新记录"
-            action={
-              <Link
-                to="/logs"
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-text)] hover:underline"
-              >
-                查看全部
-                <ChevronRight size={13} />
-              </Link>
-            }
-          />
-          <div className="mt-4 space-y-1">
-            {logs.length === 0 ? (
-              <div className="coui-inset px-4 py-8 text-center text-[13px] text-[var(--text-2)]">
-                正在等待内核日志…
-              </div>
-            ) : (
-              logs.slice(0, 5).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="flex min-w-0 items-start gap-2.5 rounded-[12px] px-2 py-2 transition hover:bg-[var(--hover-layer)]"
-                >
-                  <LevelBadge level={entry.level} />
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-mono text-[12px] leading-5 text-[var(--text-1)]" title={entry.message}>
-                      {entry.message}
-                    </p>
-                    <p className="mt-0.5 text-[12px] text-[var(--text-3)]">{formatClock(entry.time)}</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          <Link
-            to="/rules"
-            className="mt-3 flex min-w-0 items-center justify-between gap-2 rounded-[12px] border border-[var(--line)] px-3.5 py-2.5 transition hover:bg-[var(--hover-layer)]"
-          >
-            <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-[var(--text-1)]">
-              <span className="grid size-7 flex-none place-items-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                <Gauge size={13} />
-              </span>
-              <span className="break-words">浏览全部路由规则与命中统计</span>
-            </span>
-            <ChevronRight size={14} className="flex-none text-[var(--text-3)]" />
-          </Link>
         </article>
       </section>
     </div>

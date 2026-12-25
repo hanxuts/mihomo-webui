@@ -72,7 +72,7 @@ export class DemoClient implements MihomoClient {
     demoEngine.clearProxyFixed(group)
   }
 
-  async testProxy(name: string): Promise<number> {
+  async testProxy(name: string, _provider?: string): Promise<number> {
     await wait(520 + Math.random() * 360)
     return demoEngine.applyProxyTest(name)
   }

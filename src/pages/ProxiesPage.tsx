@@ -187,9 +187,9 @@ function NodePicker({ activeGroup, proxyMap }: {
     }
   }
 
-  const handleTestSingle = async (name: string) => {
+  const handleTestSingle = async (name: string, provider?: string) => {
     setPendingTest(name)
-    const delay = await testProxy(name)
+    const delay = await testProxy(name, provider)
     setPendingTest(null)
     if (delay !== null) {
       if (delay > 0) notify.success('节点可用', `${name} · ${Math.round(delay)} ms`)
@@ -262,7 +262,7 @@ function NodePicker({ activeGroup, proxyMap }: {
                 </button>
                 {canTest && (
                   <IconButton label={`测试 ${member.name} 延迟`} disabled={pendingTest !== null}
-                    onClick={() => void handleTestSingle(member.name)}>
+                    onClick={() => void handleTestSingle(member.name, member['provider-name'])}>
                     {pendingTest === member.name ? <Spinner /> : <Gauge size={16} />}
                   </IconButton>
                 )}
