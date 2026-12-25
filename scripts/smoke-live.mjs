@@ -100,6 +100,40 @@ try {
   await toast('77 ms', 9000)
   ok('真实代理切换、整组测速与单节点测速接口生效')
 
+  const original = mock.state.proxies
+  const groupA = { name: '组A', type: 'Selector', all: ['DIRECT'], now: 'DIRECT' }
+  const groupB = { ...groupA, name: '组B' }
+  const custom = { name: '自定义组', type: 'custom-select', hidden: true, all: ['节点甲', '组A', '不存在'], now: '组A' }
+  const subscription = mock.state.proxyProviders['测试订阅'].proxies
+  subscription.push({ name: '节点甲', type: 'Trojan', alive: true })
+  mock.state.proxies = { 组A: groupA, 组B: groupB, 自定义组: custom, DIRECT: original.DIRECT }
+  async function checkOrder(expected) {
+    await page.reload()
+    const buttons = page.locator('main aside button')
+    await buttons.nth(expected.length - 1).waitFor()
+    await page.getByRole('heading', { name: expected[0], exact: true }).waitFor()
+    const labels = await buttons.allTextContents()
+    assert(labels.length === expected.length && expected.every((name, i) => labels[i].startsWith(name)), `策略组顺序应为 ${expected}`)
+  }
+  await checkOrder(['组A', '组B', '自定义组'])
+  mock.state.proxies.GLOBAL = { ...original.GLOBAL, all: ['DIRECT', '自定义组', '组A', '组B'] }
+  await checkOrder(['自定义组', '组A', '组B'])
+  mock.state.config['proxy-groups'] = [{ name: '组B' }, { name: '组A' }]
+  await checkOrder(['组B', '组A', '自定义组'])
+  await page.locator('main aside button').filter({ hasText: '自定义组' }).click()
+  const providerCard = page.locator('article').filter({ hasText: '节点甲' })
+  await providerCard.waitFor()
+  await page.locator('article').filter({ hasText: '组A' }).waitFor()
+  assert(await page.locator('article').count() === 2, '只展示真实的订阅节点和嵌套组')
+  await page.getByLabel('搜索节点').fill('节点甲')
+  await providerCard.getByRole('button', { name: '设为出口' }).click()
+  await providerCard.getByRole('button', { name: '当前使用中' }).waitFor()
+  assert(custom.now === '节点甲', '自定义组应通过 PUT 切换订阅节点')
+  mock.state.proxies = original
+  delete mock.state.config['proxy-groups']
+  subscription.pop()
+  ok('策略组配置、GLOBAL 和原始顺序，嵌套组与订阅节点搜索切换')
+
   await go('#/providers')
   await page.getByRole('heading', { name: '资源中心', level: 1 }).waitFor()
   await page.waitForTimeout(350)

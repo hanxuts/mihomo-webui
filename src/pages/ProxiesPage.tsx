@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Check,
   CircleOff,
   Filter,
   Gauge,
   Info,
-  LockKeyhole,
   RefreshCw,
   RotateCcw,
   Search,
@@ -36,7 +35,6 @@ import {
   groupTypeDescription,
   isGroup,
   isProxyAlive,
-  isSelectableGroup,
   latestDelay,
   orderProxyGroups,
   splitProxyName,
@@ -78,11 +76,10 @@ export function ProxiesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const proxiesQuery = useMihomoQuery('proxies')
   const configQuery = useMihomoQuery('config')
-  const { refresh } = useMihomoActions()
-  const { testProxy, testGroup, selectProxy, clearProxyFixed } = useMihomoActions()
+  const { refresh, testProxy, testGroup, selectProxy, clearProxyFixed } = useMihomoActions()
   const notify = useNotify()
   const wide = useWideLayout()
-  const [selectedGroup, setSelectedGroup] = useState(() => searchParams.get('group') ?? '')
+  const selectedGroup = searchParams.get('group')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('default')
   const [pendingSelect, setPendingSelect] = useState<string | null>(null)
@@ -97,10 +94,9 @@ export function ProxiesPage() {
     const all = Object.values(proxyMap).filter((proxy) => {
       if (!isGroup(proxy)) return false
       if (proxy.name === 'GLOBAL') return mode === 'global'
-      if (proxy.name === 'DIRECT' || proxy.name === 'REJECT') return false
-      return !proxy.hidden
+      return proxy.name !== 'DIRECT' && proxy.name !== 'REJECT'
     })
-    return orderProxyGroups(all, configQuery.data)
+    return orderProxyGroups(all, configQuery.data, proxyMap.GLOBAL?.all)
   }, [configQuery.data, mode, proxyMap])
 
   const activeGroup = useMemo(
@@ -108,22 +104,24 @@ export function ProxiesPage() {
     [groups, selectedGroup],
   )
 
-  useEffect(() => {
-    if (!activeGroup) return
-    if (selectedGroup !== activeGroup.name) {
-      setSelectedGroup(activeGroup.name)
+  const needsProviders = useMemo(
+    () => activeGroup?.all?.some(name => !Object.hasOwn(proxyMap, name)) ?? false,
+    [activeGroup, proxyMap],
+  )
+  const providers = useMihomoQuery('proxyProviders', { enabled: needsProviders })
+  const providerNodes = useMemo(() => {
+    const nodes = new Map<string, ProxyItem>()
+    if (needsProviders && providers.data) {
+      for (const provider of Object.values(providers.data)) {
+        for (const node of provider.proxies) {
+          if (!nodes.has(node.name)) nodes.set(node.name, node)
+        }
+      }
     }
-  }, [activeGroup, selectedGroup])
-
-  useEffect(() => {
-    const queryGroup = searchParams.get('group')
-    if (queryGroup && groups.some((group) => group.name === queryGroup) && queryGroup !== selectedGroup) {
-      setSelectedGroup(queryGroup)
-    }
-  }, [groups, searchParams, selectedGroup])
+    return nodes
+  }, [needsProviders, providers.data])
 
   const chooseGroup = (name: string) => {
-    setSelectedGroup(name)
     setSearch('')
     setSearchParams({ group: name }, { replace: true })
   }
@@ -132,7 +130,7 @@ export function ProxiesPage() {
     if (!activeGroup || !Array.isArray(activeGroup.all)) return []
     const normalized = search.trim().toLowerCase()
     const items = activeGroup.all
-      .map((name) => proxyMap[name] ?? null)
+      .map((name) => Object.hasOwn(proxyMap, name) ? proxyMap[name] : providerNodes.get(name))
       .filter((proxy): proxy is ProxyItem => Boolean(proxy))
       .filter((proxy) => {
         if (!normalized) return true
@@ -152,7 +150,7 @@ export function ProxiesPage() {
       items.sort((a, b) => Number(b.name === activeGroup.now) - Number(a.name === activeGroup.now))
     }
     return items
-  }, [activeGroup, proxyMap, search, sort])
+  }, [activeGroup, proxyMap, providerNodes, search, sort])
 
   const activeCount = useMemo(
     () => members.filter((member) => isGroup(member) || isProxyAlive(member)).length,
@@ -160,7 +158,7 @@ export function ProxiesPage() {
   )
 
   const handleSelect = async (memberName: string) => {
-    if (!activeGroup || !isSelectableGroup(activeGroup)) return
+    if (!activeGroup) return
     setPendingSelect(memberName)
     const ok = await selectProxy(activeGroup.name, memberName)
     setPendingSelect(null)
@@ -220,8 +218,7 @@ export function ProxiesPage() {
     )
   }
 
-  const groupSelectable = isSelectableGroup(activeGroup)
-  const nowProxy = activeGroup?.now ? proxyMap[activeGroup.now] : null
+  const nowProxy = activeGroup?.now ? proxyMap[activeGroup.now] ?? providerNodes.get(activeGroup.now) : null
 
   return (
     <div>
@@ -376,15 +373,6 @@ export function ProxiesPage() {
                     </Button>
                   </div>
                 </div>
-
-                {!groupSelectable ? (
-                  <div className="mt-4 flex items-start gap-2.5 rounded-[12px] bg-[var(--info-soft)] px-3.5 py-2.5 text-[13px] leading-[1.38] text-[var(--text-2)]">
-                    <LockKeyhole size={14} className="mt-0.5 flex-none text-[var(--info)]" />
-                    <span>
-                      该策略组由内核自动调度（{activeGroup.type}），不支持手动切换节点；仍可执行延迟检测以观察各节点质量。
-                    </span>
-                  </div>
-                ) : null}
               </section>
 
               <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -407,7 +395,12 @@ export function ProxiesPage() {
                 />
               </div>
 
-              {members.length === 0 ? (
+              {needsProviders && providers.isError ? (
+                <ErrorPanel message={providers.error.message} onRetry={() => void providers.refetch()} />
+              ) : null}
+              {members.length === 0 && providers.isLoading ? (
+                <LoadingPanel rows={3} />
+              ) : members.length === 0 ? (
                 <div className="coui-card">
                   <EmptyState
                     icon={<Search size={20} />}
@@ -442,7 +435,6 @@ export function ProxiesPage() {
                         className={cn(
                           'coui-card group relative flex min-w-0 flex-col p-4 transition-colors duration-200',
                           selected && 'ring-2 ring-[var(--accent)]',
-                          !groupSelectable && 'opacity-85',
                         )}
                       >
                         <div className="flex items-start gap-3">
@@ -503,14 +495,14 @@ export function ProxiesPage() {
 
                         <div className="mt-3 flex items-center gap-2">
                           <Button
-                            variant={!selected && groupSelectable ? 'accent' : 'default'}
+                            variant={selected ? 'default' : 'accent'}
                             size="sm"
-                            disabled={!groupSelectable || selecting}
+                            disabled={selecting}
                             onClick={() => void handleSelect(member.name)}
                             className="h-9 min-w-0 flex-1 text-[13px]"
                           >
                             {selecting ? <Spinner /> : selected ? <Check size={13} /> : null}
-                            {selecting ? '切换中…' : selected ? '当前使用中' : groupSelectable ? '设为出口' : '自动调度'}
+                            {selecting ? '切换中…' : selected ? '当前使用中' : '设为出口'}
                           </Button>
                           {canTest ? (
                             <IconButton
@@ -535,7 +527,7 @@ export function ProxiesPage() {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-[var(--text-3)]">
                 <span>
-                  数据来自 <code className="font-mono">/proxies</code>，切换会立即作用于后续连接。
+                  切换出口后，新连接将使用所选策略。
                 </span>
                 <span>测速默认使用 gstatic generate_204 端点</span>
               </div>

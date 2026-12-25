@@ -1,26 +1,27 @@
 import type { MihomoConfig, ProxyItem, ProxyProvider, SubscriptionInfo } from '@/types/mihomo'
 
-export function orderProxyGroups(groups: ProxyItem[], config: MihomoConfig | undefined): ProxyItem[] {
-  const configuredNames: Record<string, number> = {}
-  for (const [index, group] of (config?.['proxy-groups'] ?? []).entries()) {
-    if (typeof group.name === 'string') configuredNames[group.name] = index
+export function orderProxyGroups(groups: ProxyItem[], config: MihomoConfig | undefined, globalOrder?: string[]): ProxyItem[] {
+  // Standard mihomo omits proxy-groups from /configs but lists groups in GLOBAL.all.
+  const configured = config?.['proxy-groups']
+  const order = configured?.length ? configured.map(group => group.name) : globalOrder
+  if (!order?.length) return groups
+
+  const remaining = new Map(groups.map(group => [group.name, group]))
+  const ordered: ProxyItem[] = []
+  for (const name of order) {
+    if (!name) continue
+    const group = remaining.get(name)
+    if (group) {
+      ordered.push(group)
+      remaining.delete(name)
+    }
   }
-  return groups
-    .map((group, index) => ({ group, index }))
-    .sort((a, b) => {
-      const aOrder = configuredNames[a.group.name] ?? Number.MAX_SAFE_INTEGER
-      const bOrder = configuredNames[b.group.name] ?? Number.MAX_SAFE_INTEGER
-      return aOrder - bOrder || a.index - b.index
-    })
-    .map(({ group }) => group)
+  for (const group of remaining.values()) ordered.push(group)
+  return ordered
 }
 
 export function isGroup(proxy: ProxyItem | undefined | null): proxy is ProxyItem & { all: string[] } {
   return Boolean(proxy && Array.isArray(proxy.all))
-}
-
-export function isSelectableGroup(proxy: ProxyItem | undefined | null): boolean {
-  return isGroup(proxy)
 }
 
 export function latestDelay(proxy: ProxyItem | undefined | null): number {

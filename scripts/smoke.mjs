@@ -239,15 +239,17 @@ try {
     (await page.locator('main h2, main section h2').filter({ hasText: '自动选择' }).count()) > 0,
     'URLTest 策略组应打开',
   )
-  const groupLabels = await page.locator('aside button').evaluateAll((buttons) =>
-    buttons.map((button) => button.textContent?.trim() ?? ''),
-  )
-  assert(groupLabels[0]?.includes('流媒体'), '策略组应按 mihomo 配置顺序显示')
+  const groupLabels = await page.locator('main aside button').allInnerTexts()
+  const expectedGroups = ['流媒体', '自定义策略', '节点选择', '自动选择', 'AI 服务', '国内直连', '漏网之鱼', '广告拦截']
+  assert(groupLabels.length === expectedGroups.length && expectedGroups.every((name, i) => groupLabels[i].split('\n')[0].endsWith(name)), '策略组应按 mihomo 配置顺序显示')
   const customGroupButton = page.locator('aside button').filter({ hasText: '自定义策略' }).first()
   await customGroupButton.click()
   await page.waitForTimeout(350)
-  assert((await page.getByText('新加坡 · 星河 01', { exact: false }).count()) > 0, '自定义策略组应显示代理节点')
-  await page.getByRole('button', { name: '设为出口' }).first().click()
+  await page.getByLabel('搜索节点').fill('东京')
+  const customCard = page.locator('article').filter({ hasText: '东京 · 樱雾 01' })
+  await customCard.waitFor()
+  assert(await page.locator('article').count() === 1, '自定义组应按节点名筛选')
+  await customCard.getByRole('button', { name: '设为出口' }).click()
   await toast(page, '出口已切换')
   await page.locator('aside button').filter({ hasText: '自动选择' }).first().click()
   await page.waitForTimeout(350)
