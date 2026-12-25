@@ -583,7 +583,6 @@ export class DemoEngine {
       'Selector',
       ['🚀 节点选择', '🎬 流媒体', '🤖 AI 服务', '📱 国内直连', 'DIRECT', 'REJECT'],
       '🚀 节点选择',
-      { hidden: true },
     )
 
     this.proxyProviders = {

@@ -194,6 +194,7 @@ export function DashboardPage() {
       Object.values(proxyMap).filter(
         (proxy) =>
           isGroup(proxy) &&
+          !proxy.hidden &&
           proxy.name !== 'GLOBAL' &&
           proxy.name !== 'DIRECT' &&
           proxy.name !== 'REJECT',

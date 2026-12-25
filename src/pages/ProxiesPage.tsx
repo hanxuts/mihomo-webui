@@ -56,7 +56,7 @@ export function ProxiesPage() {
   const groups = useMemo(() => {
     if (!proxyMap) return []
     const visible = Object.values(proxyMap).filter((item) =>
-      isGroup(item) && item.name !== 'DIRECT' && item.name !== 'REJECT' &&
+      isGroup(item) && !item.hidden && item.name !== 'DIRECT' && item.name !== 'REJECT' &&
       (item.name !== 'GLOBAL' || config?.mode === 'global'),
     )
     return orderProxyGroups(visible, config)
@@ -149,7 +149,7 @@ function NodePicker({ activeGroup, proxyMap }: {
     const normalized = search.trim().toLowerCase()
     const items = activeGroup.all
       .map((name) => Object.hasOwn(proxyMap, name) ? proxyMap[name] : providerNodes.get(name))
-      .filter((proxy): proxy is ProxyItem => Boolean(proxy))
+      .filter((proxy): proxy is ProxyItem => proxy !== undefined && !proxy.hidden)
       .filter((proxy) => {
         if (!normalized) return true
         return `${proxy.name} ${proxy.type}`.toLowerCase().includes(normalized)

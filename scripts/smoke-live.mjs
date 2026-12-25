@@ -107,10 +107,11 @@ try {
   const original = mock.state.proxies
   const groupA = { name: '组A', type: 'Selector', all: ['DIRECT'], now: 'DIRECT' }
   const groupB = { ...groupA, name: '组B' }
-  const custom = { name: '自定义组', type: 'custom-select', hidden: true, all: ['节点甲', '组A', '不存在'], now: '组A' }
+  const custom = { name: '自定义组', type: 'custom-select', all: ['节点甲', '组A', '隐藏组', '不存在'], now: '组A' }
+  const hiddenGroup = { ...groupA, name: '隐藏组', hidden: true, all: ['节点甲'], now: '节点甲' }
   const subscription = mock.state.proxyProviders['测试订阅'].proxies
   subscription.push({ name: '节点甲', type: 'Trojan', alive: true })
-  mock.state.proxies = { 组A: groupA, 组B: groupB, 自定义组: custom, DIRECT: original.DIRECT }
+  mock.state.proxies = { 组A: groupA, 组B: groupB, 自定义组: custom, 隐藏组: hiddenGroup, DIRECT: original.DIRECT }
   async function checkOrder(expected) {
     await page.reload()
     const buttons = groups.getByRole('button')
@@ -122,13 +123,14 @@ try {
   await checkOrder(['组A', '组B', '自定义组'])
   mock.state.config['proxy-groups'] = [{ name: '自定义组' }]
   await checkOrder(['自定义组', '组A', '组B'])
-  mock.state.config['proxy-groups'] = [{ name: '组B' }, { name: '组A' }, { name: '自定义组' }]
+  mock.state.config['proxy-groups'] = [{ name: '组B' }, { name: '隐藏组' }, { name: '组A' }, { name: '自定义组' }]
   await checkOrder(['组B', '组A', '自定义组'])
+  assert(await groups.getByRole('button', { name: '隐藏组' }).count() === 0, '隐藏策略组不应出现在代理节点列表')
   await groups.getByRole('button', { name: '自定义组' }).click()
   const providerRow = rows.filter({ hasText: '节点甲' })
   await providerRow.waitFor()
   await rows.filter({ hasText: '组A' }).waitFor()
-  assert(await rows.count() === 2, '只展示真实的订阅节点和嵌套组')
+  assert(await rows.count() === 2, '只展示真实的订阅节点、嵌套组，并过滤隐藏组')
   await page.getByLabel('搜索节点').fill('节点甲')
   await providerRow.locator('[aria-pressed]').click()
   await providerRow.locator('[aria-pressed=true]').waitFor()
@@ -138,10 +140,11 @@ try {
   await page.getByRole('button', { name: '一键测速' }).click()
   await toast('已完成 3 个策略组测速')
   assert(['组A', '组B', '自定义组'].every(name => mock.requests.some(request => request.path === `/group/${name}/delay`)), '一键测速应调用所有可见组的延迟接口，包括自定义类型组')
+  assert(!mock.requests.some(request => request.path === '/group/隐藏组/delay'), '隐藏策略组不应参与一键测速')
   mock.state.proxies = original
   delete mock.state.config['proxy-groups']
   subscription.pop()
-  ok('策略组完整/部分/缺失配置排序，自定义类型、嵌套组与订阅节点搜索切换')
+  ok('策略组完整/部分/缺失配置排序，隐藏组过滤、自定义类型、嵌套组与订阅节点搜索切换')
 
   await go('#/providers')
   await page.getByRole('heading', { name: '资源中心', level: 1 }).waitFor()
