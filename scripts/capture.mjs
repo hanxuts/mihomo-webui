@@ -1,11 +1,14 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { startTestController } from './test-controller.mjs'
 
 const baseUrl = process.env.WEBUI_URL ?? 'http://127.0.0.1:5173'
 const outDir = process.env.SHOT_DIR ?? path.resolve('.shots')
 const edgePath =
   process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const controllerPort = Number(process.env.TEST_CONTROLLER_PORT ?? 19192)
+const testController = await startTestController({ port: controllerPort, secret: '' })
 
 const ROUTES = [
   ['dashboard', '/', '网络运行'],
@@ -33,6 +36,23 @@ try {
     locale: 'zh-CN',
     colorScheme: 'light',
   })
+  await context.addInitScript(
+    ({ key, value }) => {
+      try {
+        if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value)
+      } catch {
+        // Storage unavailable; the setup dialog covers this state.
+      }
+    },
+    {
+      key: 'hjvozb.gmgqkrmjua.k3',
+      value: JSON.stringify({
+        endpoint: `http://127.0.0.1:${controllerPort}`,
+        secret: '',
+        profiles: [],
+      }),
+    },
+  )
   const page = await context.newPage()
   const errors = []
   page.on('console', (message) => {
@@ -84,5 +104,6 @@ try {
   console.error(`capture failed: ${error.message}`)
 } finally {
   await browser.close()
+  await testController.close()
 }
 if (failed) process.exitCode = 1

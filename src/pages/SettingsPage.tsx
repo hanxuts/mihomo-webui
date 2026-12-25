@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Cloud,
-  DatabaseZap,
   Eye,
   EyeOff,
   Info,
@@ -11,7 +10,6 @@ import {
   Radio,
   Save,
   Server,
-  Sparkles,
   Trash2,
   Wifi,
   XCircle,
@@ -36,11 +34,9 @@ import { cn } from '@/lib/utils'
 import type { ConnectionProfile } from '@/types/mihomo'
 
 function ControllerStatus({
-  isDemo,
   streamStatus,
   online,
 }: {
-  isDemo: boolean
   streamStatus: string
   online: boolean
 }) {
@@ -49,27 +45,25 @@ function ControllerStatus({
       <span
         className={cn(
           'grid size-9 flex-none place-items-center rounded-[10px]',
-          isDemo
-            ? 'bg-[var(--warning-soft)] text-[var(--warning)]'
-            : online
-              ? 'bg-[var(--success-soft)] text-[var(--success)]'
-              : 'bg-[var(--info-soft)] text-[var(--info)]',
+          online
+            ? 'bg-[var(--success-soft)] text-[var(--success)]'
+            : 'bg-[var(--info-soft)] text-[var(--info)]',
         )}
       >
-        {isDemo ? <Sparkles size={16} /> : <Radio size={16} />}
+        <Radio size={16} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-medium break-words text-[var(--text-1)]">
-          {isDemo ? '演示数据模式' : online ? '实时控制器已连接' : '尚未连接控制器'}
+          {online ? '实时控制器已连接' : '尚未连接控制器'}
         </p>
-        {!isDemo && streamStatus !== 'open' ? (
+        {streamStatus !== 'open' ? (
           <p className="mt-0.5 text-[13px] leading-[1.38] break-words text-[var(--text-2)]">
             WebSocket 状态：{streamStatus}
           </p>
         ) : null}
       </div>
-      <SoftBadge tone={isDemo ? 'warning' : online ? 'success' : 'info'} dot>
-        {isDemo ? 'DEMO' : online ? 'LIVE' : 'IDLE'}
+      <SoftBadge tone={online ? 'success' : 'info'} dot>
+        {online ? 'LIVE' : 'IDLE'}
       </SoftBadge>
     </div>
   )
@@ -80,12 +74,11 @@ export function SettingsPage() {
   const {
     client,
     controller,
-    demoReason,
+    connectionError,
     streamStatus,
     profiles,
     probe,
     switchToLive,
-    switchToDemo,
     saveProfile,
     removeProfile,
     applyProfile,
@@ -105,8 +98,7 @@ export function SettingsPage() {
   const [applyingId, setApplyingId] = useState<string | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
 
-  const isDemo = client?.kind === 'demo'
-  const online = client?.kind === 'live'
+  const online = Boolean(client)
 
   useEffect(() => {
     setEndpoint(controller.endpoint)
@@ -135,12 +127,6 @@ export function SettingsPage() {
     setProbeResult({ ok: result.ok, message: result.message })
     if (result.ok) notify.success('已连接真实控制器', result.message)
     else notify.error('连接控制器失败', result.message)
-  }
-
-  const handleUseDemo = () => {
-    switchToDemo()
-    setProbeResult({ ok: true, message: '已切换为演示数据，可随时重新连接真实控制器' })
-    notify.info('已切换到演示数据', '本地模拟引擎将接管所有页面数据与交互')
   }
 
   const handleSaveProfile = () => {
@@ -221,22 +207,13 @@ export function SettingsPage() {
       </PreferenceSection>
 
       <div className="mb-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <PreferenceSection
-          title="控制器连接"
-          className="xl:col-span-7"
-          action={
-            <Button variant="default" size="sm" onClick={handleUseDemo} disabled={isDemo}>
-              <DatabaseZap size={13} />
-              {isDemo ? '当前为演示模式' : '使用演示数据'}
-            </Button>
-          }
-        >
+        <PreferenceSection title="控制器连接" className="xl:col-span-7">
           <div className="space-y-4 p-4">
-            <ControllerStatus isDemo={isDemo} online={online} streamStatus={streamStatus} />
-            {isDemo && demoReason ? (
+            <ControllerStatus online={online} streamStatus={streamStatus} />
+            {!online && connectionError ? (
               <div className="flex items-start gap-2.5 rounded-[12px] bg-[var(--warning-soft)] px-4 py-3 text-[13px] leading-[1.38] text-[var(--text-2)]">
                 <Info size={14} className="mt-0.5 flex-none text-[var(--warning)]" />
-                <span className="min-w-0 break-words">{demoReason}</span>
+                <span className="min-w-0 break-words">{connectionError}</span>
               </div>
             ) : null}
             <div>
@@ -319,10 +296,6 @@ export function SettingsPage() {
               >
                 {testing ? <Spinner /> : <Radio size={14} />}
                 {testing ? '正在探测…' : '测试连接'}
-              </Button>
-              <Button variant="default" size="md" onClick={handleUseDemo} disabled={isDemo}>
-                <DatabaseZap size={14} />
-                切换到演示数据
               </Button>
             </div>
 
@@ -470,10 +443,10 @@ export function SettingsPage() {
         />
         <PreferenceRow
           title="数据源"
-          description={client?.endpoint.replace(/^https?:\/\//, '') ?? '—'}
+          description={(online ? client?.endpoint : controller.endpoint)?.replace(/^https?:\/\//, '') ?? '—'}
           end={
             <span className="text-[14px] font-medium text-[var(--text-1)]">
-              {isDemo ? '演示引擎' : '实时控制器'}
+              {online ? '实时控制器' : '未连接'}
             </span>
           }
         />

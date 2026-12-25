@@ -12,7 +12,6 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { useToast } from '@/components/ui/toast'
 import type { MihomoClient, ReloadConfigPayload } from '@/lib/client'
-import { DemoClient, createDemoLogSeed, createDemoMemorySeed, createDemoTrafficSeed } from '@/lib/demo-client'
 import { normalizeEndpoint, uid } from '@/lib/format'
 import { LiveClient, MihomoApiError } from '@/lib/live-client'
 import type {
@@ -43,7 +42,6 @@ interface ControllerInfo {
 }
 
 interface StoredConfig extends ControllerInfo {
-  mode?: 'live' | 'demo'
   profiles?: ConnectionProfile[]
 }
 
@@ -57,12 +55,11 @@ interface MihomoCoreValue {
   client: MihomoClient | null
   booting: boolean
   controller: ControllerInfo
-  demoReason: string | null
+  connectionError: string | null
   streamStatus: StreamStatus
   profiles: ConnectionProfile[]
   probe: (endpoint: string, secret: string) => Promise<ConnectResult>
   switchToLive: (endpoint: string, secret: string) => Promise<ConnectResult>
-  switchToDemo: (reason?: string) => void
   saveProfile: (name: string, endpoint: string, secret: string) => ConnectionProfile | null
   removeProfile: (id: string) => void
   applyProfile: (id: string) => Promise<ConnectResult>
@@ -119,7 +116,6 @@ function readStoredConfig(): StoredConfig | null {
     return {
       endpoint: typeof parsed.endpoint === 'string' ? parsed.endpoint : '',
       secret: typeof parsed.secret === 'string' ? parsed.secret : '',
-      mode: parsed.mode === 'demo' || parsed.mode === 'live' ? parsed.mode : undefined,
       profiles: Array.isArray(parsed.profiles)
         ? parsed.profiles.filter(
             (item): item is ConnectionProfile =>
@@ -214,7 +210,7 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
     secret: initialStored.current?.secret || '',
   })
   const [profiles, setProfiles] = useState<ConnectionProfile[]>(initialStored.current?.profiles ?? [])
-  const [demoReason, setDemoReason] = useState<string | null>(null)
+  const [connectionError, setConnectionError] = useState<string | null>(null)
   const [streamStatus, setStreamStatus] = useState<StreamStatus>('idle')
   const [trafficHistory, setTrafficHistory] = useState<TrafficPoint[]>(emptyTrafficHistory)
   const [currentTraffic, setCurrentTraffic] = useState<TrafficSample>({ up: 0, down: 0 })
@@ -225,13 +221,12 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
   controllerRef.current = controller
   const profilesRef = useRef(profiles)
   profilesRef.current = profiles
-  const modeRef = useRef<'live' | 'demo' | undefined>(initialStored.current?.mode)
   const clientRef = useRef<MihomoClient | null>(client)
   clientRef.current = client
 
   const persistStored = useCallback(
-    (info: ControllerInfo, mode: 'live' | 'demo' | undefined, nextProfiles: ConnectionProfile[]) => {
-      writeStoredConfig({ ...info, mode, profiles: nextProfiles })
+    (info: ControllerInfo, nextProfiles: ConnectionProfile[]) => {
+      writeStoredConfig({ ...info, profiles: nextProfiles })
     },
     [],
   )
@@ -241,21 +236,6 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
     const stored = initialStored.current
 
     const boot = async () => {
-      if (stored?.mode === 'demo') {
-        if (!cancelled) {
-          const info = {
-            endpoint: normalizeEndpoint(stored.endpoint || defaultEndpoint()),
-            secret: stored.secret || '',
-          }
-          controllerRef.current = info
-          setController(info)
-          setDemoReason('当前使用演示数据，可随时在设置中连接真实 mihomo 控制器')
-          setClient(new DemoClient())
-          setBooting(false)
-        }
-        return
-      }
-
       const candidate = normalizeEndpoint(stored?.endpoint || defaultEndpoint())
       const secret = stored?.secret || ''
       const info = { endpoint: candidate, secret }
@@ -265,16 +245,13 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
       try {
         await probeController(candidate, secret, 2200)
         if (cancelled) return
-        const next = new LiveClient(candidate, secret)
-        modeRef.current = 'live'
-        setClient(next)
-        setDemoReason(null)
-        persistStored(info, 'live', profilesRef.current)
+        setClient(new LiveClient(candidate, secret))
+        setConnectionError(null)
+        persistStored(info, profilesRef.current)
       } catch (error) {
         if (cancelled) return
-        const message = errorMessage(error)
-        setDemoReason(`未连接到 mihomo 控制器：${message}。已自动载入演示数据`)
-        setClient(new DemoClient())
+        setClient(null)
+        setConnectionError(errorMessage(error))
       } finally {
         if (!cancelled) setBooting(false)
       }
@@ -291,13 +268,11 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
     let alive = true
     const connectionsKey = ['mihomo', client.id, 'connections'] as const
     setStreamStatus('connecting')
-    setLogs(client.kind === 'demo' ? createDemoLogSeed() : [])
-    setTrafficHistory(client.kind === 'demo' ? createDemoTrafficSeed() : emptyTrafficHistory())
-    setMemory(client.kind === 'demo' ? createDemoMemorySeed() : { inuse: 0, oslimit: 0 })
-    if (client.kind === 'live') {
-      setCurrentTraffic({ up: 0, down: 0 })
-      queryClient.removeQueries({ queryKey: ['mihomo', client.id, 'connections'] })
-    }
+    setLogs([])
+    setTrafficHistory(emptyTrafficHistory())
+    setMemory({ inuse: 0, oslimit: 0 })
+    setCurrentTraffic({ up: 0, down: 0 })
+    queryClient.removeQueries({ queryKey: ['mihomo', client.id, 'connections'] })
 
     const cleanup = client.stream({
       onTraffic: (sample) => {
@@ -364,34 +339,19 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
         const version = await probeController(normalized, trimmedSecret, 4500)
         const info = { endpoint: normalized, secret: trimmedSecret }
         controllerRef.current = info
-        modeRef.current = 'live'
         setController(info)
-        setDemoReason(null)
-        persistStored(info, 'live', profilesRef.current)
+        setConnectionError(null)
+        persistStored(info, profilesRef.current)
         queryClient.removeQueries({ queryKey: ['mihomo'] })
         setClient(new LiveClient(normalized, trimmedSecret))
         return { ok: true, message: `已连接 Mihomo ${version.version}`, version }
       } catch (error) {
-        return { ok: false, message: errorMessage(error) }
+        const message = errorMessage(error)
+        if (!clientRef.current) setConnectionError(message)
+        return { ok: false, message }
       }
     },
     [persistStored, queryClient],
-  )
-
-  const switchToDemo = useCallback(
-    (reason?: string) => {
-      const info = {
-        endpoint: normalizeEndpoint(controllerRef.current.endpoint || defaultEndpoint()),
-        secret: controllerRef.current.secret || '',
-      }
-      modeRef.current = 'demo'
-      controllerRef.current = info
-      setController(info)
-      persistStored(info, 'demo', profilesRef.current)
-      setDemoReason(reason ?? '已切换为演示数据，可随时连接真实 mihomo 控制器')
-      setClient(new DemoClient())
-    },
-    [persistStored],
   )
 
   const saveProfile = useCallback((name: string, endpoint: string, secret: string) => {
@@ -408,7 +368,6 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
     setProfiles(nextProfiles)
     writeStoredConfig({
       ...controllerRef.current,
-      mode: modeRef.current,
       profiles: nextProfiles,
     })
     return profile
@@ -420,7 +379,6 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
     setProfiles(nextProfiles)
     writeStoredConfig({
       ...controllerRef.current,
-      mode: modeRef.current,
       profiles: nextProfiles,
     })
   }, [])
@@ -570,8 +528,7 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
             if (!ok) return false
             const active = clientRef.current
             if (!active) return false
-            const waitMs = active.kind === 'live' ? 1800 : 700
-            await wait(waitMs)
+            await wait(1800)
             await queryClient.invalidateQueries({ queryKey: ['mihomo', active.id] })
             return true
           },
@@ -589,7 +546,7 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
           if (!ok) return false
           const active = clientRef.current
           if (!active) return false
-          await wait(active.kind === 'live' ? 900 : 300)
+          await wait(900)
           await queryClient.invalidateQueries({ queryKey: ['mihomo', active.id] })
           return true
         }),
@@ -601,12 +558,11 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
       client,
       booting,
       controller,
-      demoReason,
+      connectionError,
       streamStatus,
       profiles,
       probe,
       switchToLive,
-      switchToDemo,
       saveProfile,
       removeProfile,
       applyProfile,
@@ -615,12 +571,11 @@ export function MihomoProvider({ children }: { children: ReactNode }) {
       client,
       booting,
       controller,
-      demoReason,
+      connectionError,
       streamStatus,
       profiles,
       probe,
       switchToLive,
-      switchToDemo,
       saveProfile,
       removeProfile,
       applyProfile,

@@ -1,4 +1,3 @@
-import { uid } from '@/lib/format'
 import type {
   ConfigPatch,
   ConnectionItem,
@@ -19,6 +18,12 @@ import type {
 
 const MB = 1024 * 1024
 const GB = 1024 * MB
+
+let uidCounter = 0
+function uid(prefix: string): string {
+  uidCounter += 1
+  return `${prefix}-${Date.now()}-${uidCounter}`
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value)
@@ -387,7 +392,7 @@ function buildRules(): RuleItem[] {
   })) as RuleItem[]
 }
 
-export class DemoEngine {
+export class TestEngine {
   version: VersionInfo = {
     meta: true,
     version: 'v1.19.10',
@@ -645,7 +650,7 @@ export class DemoEngine {
   private seedConnections(): void {
     const now = Date.now()
     this.connections = CONNECTION_SEEDS.map((seed, index) => ({
-      id: `demo-${String(index + 1).padStart(3, '0')}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `fixture-${String(index + 1).padStart(3, '0')}-${Math.random().toString(36).slice(2, 8)}`,
       metadata: {
         network: seed.network,
         type: seed.type,
@@ -717,7 +722,7 @@ export class DemoEngine {
     // Reverse so the first script is the oldest entry.
     this.logs = scripts
       .map(([level, message], index) => ({
-        id: `demo-log-init-${index}`,
+        id: `fixture-log-init-${index}`,
         time: now - (scripts.length - index) * 2_900,
         level,
         message,
@@ -746,7 +751,7 @@ export class DemoEngine {
   addLog(level: string, message: string): LogEntry {
     this.logCounter += 1
     const entry: LogEntry = {
-      id: `demo-log-${Date.now()}-${this.logCounter}`,
+      id: `fixture-log-${Date.now()}-${this.logCounter}`,
       time: Date.now(),
       level,
       message,
@@ -773,13 +778,13 @@ export class DemoEngine {
   private startSimulation(): void {
     if (this.tickTimer !== null) return
     this.phase = Math.random() * 10
-    this.tickTimer = window.setInterval(() => this.tick(), 1000)
-    this.logTimer = window.setInterval(() => this.emitRandomLog(), 2300)
+    this.tickTimer = setInterval(() => this.tick(), 1000) as unknown as number
+    this.logTimer = setInterval(() => this.emitRandomLog(), 2300) as unknown as number
   }
 
   private stopSimulation(): void {
-    if (this.tickTimer !== null) window.clearInterval(this.tickTimer)
-    if (this.logTimer !== null) window.clearInterval(this.logTimer)
+    clearInterval(this.tickTimer)
+    clearInterval(this.logTimer)
     this.tickTimer = null
     this.logTimer = null
   }
@@ -1173,4 +1178,3 @@ export class DemoEngine {
   }
 }
 
-export const demoEngine = new DemoEngine()

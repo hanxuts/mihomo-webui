@@ -5,6 +5,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { BrandMark } from '@/components/brand/Logo'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { CommandPalette } from '@/components/layout/CommandPalette'
+import { CoreSetupDialog } from '@/components/layout/CoreSetupDialog'
 import { Topbar } from '@/components/layout/Topbar'
 import { LoadingPanel, Spinner } from '@/components/shared/Controls'
 import { useAppearance } from '@/context/appearance'
@@ -14,9 +15,10 @@ import { findNavItem } from '@/lib/navigation'
 
 export function AppShell() {
   const location = useLocation()
-  const { booting } = useMihomoCore()
+  const { booting, client } = useMihomoCore()
   const { resolvedReduceMotion } = useAppearance()
   const [commandOpen, setCommandOpen] = useState(false)
+  const [setupDismissed, setSetupDismissed] = useState(false)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -76,6 +78,10 @@ export function AppShell() {
 
       <BottomNav />
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <CoreSetupDialog
+        open={!client && !setupDismissed}
+        onSkip={() => setSetupDismissed(true)}
+      />
     </div>
   )
 }

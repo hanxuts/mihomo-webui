@@ -72,7 +72,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 }
 
 export function LogsPage() {
-  const { client, streamStatus } = useMihomoCore()
+  const { streamStatus } = useMihomoCore()
   const { logs, clearLogs } = useMihomoStream()
   const notify = useNotify()
   const [level, setLevel] = useState<LogLevelFilter>('all')
@@ -172,14 +172,12 @@ export function LogsPage() {
 
   const streamLabel = paused
     ? '视图已暂停'
-    : client?.kind === 'demo'
-      ? '演示日志流'
-      : streamStatus === 'open'
-        ? '实时日志流'
-        : streamStatus === 'reconnecting'
-          ? '日志流重连中'
-          : '等待日志流'
-  const streamOnline = !paused && (client?.kind === 'demo' || streamStatus === 'open')
+    : streamStatus === 'open'
+      ? '实时日志流'
+      : streamStatus === 'reconnecting'
+        ? '日志流重连中'
+        : '等待日志流'
+  const streamOnline = !paused && streamStatus === 'open'
 
   return (
     <div>
@@ -379,9 +377,7 @@ export function LogsPage() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-3 text-[12px] text-[var(--text-3)] sm:px-5">
-          <span className="font-mono text-[11px]">
-            UTF-8 · {client?.kind === 'demo' ? 'demo-engine' : 'mihomo-core'}
-          </span>
+          <span className="font-mono text-[11px]">UTF-8 · mihomo-core</span>
         </div>
       </section>
 

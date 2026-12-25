@@ -7,7 +7,6 @@ import {
   Radio,
   ScrollText,
   Settings2,
-  Sparkles,
   Waypoints,
   type LucideIcon,
 } from 'lucide-react'
@@ -40,14 +39,13 @@ function MoreSheet({
   pathname: string
   onNavigate: () => void
 }) {
-  const { client, demoReason, streamStatus, controller } = useMihomoCore()
+  const { client, streamStatus, controller } = useMihomoCore()
   const { logs } = useMihomoStream()
   const versionQuery = useMihomoQuery('version', { enabled: Boolean(client) })
-  const isDemo = client?.kind === 'demo'
   const issueCount = logs.filter((entry) =>
     ['warning', 'warn', 'error'].includes(entry.level.toLowerCase()),
   ).length
-  const online = client?.kind === 'live'
+  const online = Boolean(client)
 
   return (
     <>
@@ -102,33 +100,31 @@ function MoreSheet({
           <span
             className={cn(
               'grid size-9 flex-none place-items-center rounded-[10px]',
-              isDemo
-                ? 'bg-[var(--warning-soft)] text-[var(--warning)]'
-                : online
-                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                  : 'bg-[var(--chip-bg)] text-[var(--text-2)]',
+              online
+                ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                : 'bg-[var(--chip-bg)] text-[var(--text-2)]',
             )}
           >
-            {isDemo ? <Sparkles size={16} /> : <Radio size={16} />}
+            <Radio size={16} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[14px] leading-[1.38] font-medium text-[var(--text-1)]">
-                {isDemo ? '演示数据模式' : 'Mihomo 控制器'}
+                {online ? 'Mihomo 控制器' : '尚未连接控制器'}
               </span>
               <span
                 className={cn(
                   'status-dot',
-                  isDemo
-                    ? 'bg-[var(--warning)]'
-                    : streamStatus === 'open'
+                  online
+                    ? streamStatus === 'open'
                       ? 'bg-[var(--success)]'
-                      : 'bg-[var(--info)]',
+                      : 'bg-[var(--info)]'
+                    : 'bg-[var(--warning)]',
                 )}
               />
             </div>
             <p className="mt-0.5 font-mono text-[11px] break-all text-[var(--text-3)]">
-              {isDemo ? 'localhost · mock stream' : controller.endpoint.replace(/^https?:\/\//, '')}
+              {controller.endpoint.replace(/^https?:\/\//, '')}
             </p>
           </div>
         </div>
@@ -138,14 +134,9 @@ function MoreSheet({
             {versionQuery.data?.version ?? 'v—'}
           </span>
           <span className={cn(issueCount > 0 && 'text-[var(--warning)]')}>
-            {issueCount > 0 ? `${issueCount} 条告警` : '运行平稳'}
+            {!online ? '未连接' : issueCount > 0 ? `${issueCount} 条告警` : '运行平稳'}
           </span>
         </div>
-        {isDemo && demoReason ? (
-          <p className="mt-2 line-clamp-2 text-[12px] leading-[1.38] text-[var(--text-3)]">
-            {demoReason}
-          </p>
-        ) : null}
       </div>
     </>
   )

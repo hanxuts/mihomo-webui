@@ -1,9 +1,15 @@
 import { chromium } from 'playwright-core'
+import { startTestController } from './test-controller.mjs'
 
 const baseUrl = process.env.WEBUI_URL ?? 'http://127.0.0.1:5173'
 const edgePath =
   process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const STORAGE_KEY = 'mihomo.appearance.v1'
+const CONTROLLER_STORAGE_KEY = 'hjvozb.gmgqkrmjua.k3'
+const controllerPort = Number(process.env.TEST_CONTROLLER_PORT ?? 19190)
+const controllerUrl = `http://127.0.0.1:${controllerPort}`
+const testController = await startTestController({ port: controllerPort, secret: '' })
+const controllerSeed = JSON.stringify({ endpoint: controllerUrl, secret: '', profiles: [] })
 const LIGHT_BG = 'rgb(240, 241, 242)'
 const DARK_BG = 'rgb(0, 0, 0)'
 
@@ -29,6 +35,16 @@ async function openTrackedPage(contextOptions = {}, initScript = null, initArg =
     colorScheme: 'light',
     ...contextOptions,
   })
+  await context.addInitScript(
+    ({ key, value }) => {
+      try {
+        if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value)
+      } catch {
+        // Storage may be intentionally blocked by a test.
+      }
+    },
+    { key: CONTROLLER_STORAGE_KEY, value: controllerSeed },
+  )
   if (initScript) {
     if (initArg === null) await context.addInitScript(initScript)
     else await context.addInitScript(initScript, initArg)
@@ -92,6 +108,16 @@ try {
     acceptDownloads: true,
   })
   await mainContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl })
+  await mainContext.addInitScript(
+    ({ key, value }) => {
+      try {
+        if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value)
+      } catch {
+        // Storage may be intentionally blocked by a test.
+      }
+    },
+    { key: CONTROLLER_STORAGE_KEY, value: controllerSeed },
+  )
   const page = await mainContext.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
@@ -105,7 +131,9 @@ try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
   await waitForBoot(page)
   await waitHeading(page, '网络运行')
-  ok('首次启动自动探测并回退演示数据')
+  await page.getByText('实时在线', { exact: true }).first().waitFor({ timeout: 8000 })
+  assert(!(await page.locator('body').textContent()).includes('演示'), '未连接时不应回退演示数据')
+  ok('首次启动自动探测并连接真实控制器')
 
   // Dashboard modes, exit chain and keyboard interaction on the radiogroup
   const networkRegion = page.getByRole('region', { name: '网络状态' })
@@ -157,10 +185,10 @@ try {
   await page.keyboard.press('Meta+K')
   paletteInput = page.getByPlaceholder('搜索页面、操作或关键词…')
   await paletteInput.waitFor({ timeout: 3000 })
-  await paletteInput.fill('数据')
+  await paletteInput.fill('主题')
   await page.keyboard.press('ArrowDown')
   const activeLabel = await page.locator('[data-index][class*="accent-soft"]').first().textContent()
-  assert(activeLabel?.includes('切换到演示数据'), 'ArrowDown 应高亮第二项')
+  assert(activeLabel?.includes('切换到深色外观'), 'ArrowDown 应高亮主题操作项')
   await paletteInput.fill('__coui_no_match__')
   await page.getByText('没有找到匹配项').waitFor({ timeout: 2000 })
   await paletteInput.fill('规则')
@@ -674,7 +702,12 @@ try {
   )
   try {
     await blocked.page.goto(`${baseUrl}/#/settings`, { waitUntil: 'domcontentloaded' })
+    const setupDialog = blocked.page.locator('[role="dialog"]:not([data-type])')
+    await setupDialog.getByRole('heading', { name: '添加核心' }).waitFor({ timeout: 8000 })
+    await setupDialog.getByRole('button', { name: '在偏好设置中配置' }).click()
+    await setupDialog.waitFor({ state: 'hidden' })
     await waitHeading(blocked.page, '偏好设置')
+    assert((await blocked.page.locator('main').textContent()).includes('尚未连接控制器'), '跳过引导后应显示未连接状态')
     await blocked.page.getByRole('radio', { name: '深色', exact: true }).click()
     await blocked.page.waitForTimeout(250)
     const state = await blocked.page.evaluate(() => ({
@@ -743,6 +776,33 @@ try {
   }
   ok('系统与用户减少动效分别生效并持久化')
 
+  // Disconnected boot opens the add-core guide and can connect directly
+  const onboarding = await openTrackedPage(
+    {},
+    (key) => window.localStorage.removeItem(key),
+    CONTROLLER_STORAGE_KEY,
+  )
+  try {
+    await onboarding.page.goto(`${baseUrl}/#/settings`, { waitUntil: 'domcontentloaded' })
+    const setupDialog = onboarding.page.locator('[role="dialog"]:not([data-type])')
+    await setupDialog.getByRole('heading', { name: '添加核心' }).waitFor({ timeout: 8000 })
+    await setupDialog.getByLabel('控制器地址').fill(controllerUrl)
+    await setupDialog.getByRole('button', { name: '保存并连接' }).click()
+    await toast(onboarding.page, '控制器已连接', 8000)
+    await setupDialog.waitFor({ state: 'hidden', timeout: 5000 })
+    await waitHeading(onboarding.page, '偏好设置')
+    await onboarding.page.getByText('实时控制器已连接', { exact: true }).waitFor({ timeout: 5000 })
+    const stored = await onboarding.page.evaluate(
+      (key) => JSON.parse(window.localStorage.getItem(key) || '{}'),
+      CONTROLLER_STORAGE_KEY,
+    )
+    assert(stored.endpoint === controllerUrl, '引导连接成功后应持久化控制器地址')
+    assert(onboarding.errors.length === 0, `未连接引导运行时错误: ${onboarding.errors.join(' | ')}`)
+  } finally {
+    await onboarding.context.close()
+  }
+  ok('未连接时弹出添加核心引导并可直接完成连接')
+
   // Reduced transparency / opaque fallback for top bar and overlays
   const cdp = await mainContext.newCDPSession(page)
   await page.goto(`${baseUrl}/#/`, { waitUntil: 'domcontentloaded' })
@@ -789,4 +849,5 @@ try {
 } finally {
   if (mainContext) await mainContext.close()
   await browser.close()
+  await testController.close()
 }

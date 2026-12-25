@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Command,
   CornerDownLeft,
-  DatabaseZap,
   Moon,
   RefreshCw,
   Search,
@@ -37,7 +36,7 @@ export function CommandPalette({
 }) {
   const navigate = useNavigate()
   const { resolvedTheme, toggleTheme } = useAppearance()
-  const { switchToDemo, client } = useMihomoCore()
+  const { client } = useMihomoCore()
   const { refreshAll } = useMihomoActions()
   const notify = useNotify()
   const [query, setQuery] = useState('')
@@ -85,27 +84,18 @@ export function CommandPalette({
         icon: RefreshCw,
         run: () => {
           onOpenChange(false)
+          if (!client) {
+            notify.error('尚未连接控制器', '请先完成内核连接')
+            return
+          }
           void refreshAll().then(() =>
             notify.success('数据已刷新', '已重新拉取当前数据源的全部状态'),
           )
         },
       },
-      {
-        id: 'action-demo',
-        label: '切换到演示数据',
-        hint: '保留控制器配置，仅将数据源切换为本地模拟',
-        keywords: 'demo mock 演示 模拟 数据',
-        group: '快捷操作',
-        icon: DatabaseZap,
-        run: () => {
-          switchToDemo()
-          onOpenChange(false)
-          notify.info('已切换到演示数据', '可在偏好设置中随时重新连接真实控制器')
-        },
-      },
     )
     return items
-  }, [goTo, notify, onOpenChange, refreshAll, resolvedTheme, switchToDemo, toggleTheme])
+  }, [client, goTo, notify, onOpenChange, refreshAll, resolvedTheme, toggleTheme])
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase()
@@ -270,7 +260,7 @@ export function CommandPalette({
           <div className="flex items-center justify-between border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-[var(--text-3)]">
             <span className="inline-flex items-center gap-1.5">
               <Command size={11} />
-              {client?.kind === 'live' ? '实时控制器' : '演示数据源'} · {filtered.length} 项可用
+              {client ? '实时控制器' : '未连接控制器'} · {filtered.length} 项可用
             </span>
             <span className="flex items-center gap-3">
               <span className="hidden items-center gap-1 sm:inline-flex">

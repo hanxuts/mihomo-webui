@@ -64,16 +64,13 @@ export function useMihomoQuery<K extends QueryName>(
   } = {},
 ): UseQueryResult<MihomoQueryMap[K], Error> {
   const { client } = useMihomoCore()
-  const isLive = client?.kind === 'live'
   return useQuery<MihomoQueryMap[K], Error>({
     queryKey: mihomoQueryKey(client?.id, name),
     queryFn: () => fetchQuery(client as MihomoClient, name),
     enabled: Boolean(client) && (options.enabled ?? true),
     retry: name === 'version' ? false : 1,
-    staleTime: options.staleTime ?? (isLive ? 4_000 : Number.POSITIVE_INFINITY),
-    refetchInterval: isLive
-      ? (options.refetchInterval ?? DEFAULT_INTERVALS[name])
-      : false,
-    refetchOnWindowFocus: isLive,
+    staleTime: options.staleTime ?? 4_000,
+    refetchInterval: options.refetchInterval ?? DEFAULT_INTERVALS[name],
+    refetchOnWindowFocus: true,
   })
 }

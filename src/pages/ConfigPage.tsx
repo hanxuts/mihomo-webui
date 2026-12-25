@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 
 import {
+  EmptyState,
   ErrorPanel,
   Field,
   LoadingPanel,
@@ -193,7 +194,6 @@ export function ConfigPage() {
   const [restarting, setRestarting] = useState(false)
 
   const config = configQuery.data
-  const isDemo = client?.kind === 'demo'
   const dirty = useMemo(
     () => Boolean(form && baseline && JSON.stringify(form) !== JSON.stringify(baseline)),
     [baseline, form],
@@ -286,6 +286,15 @@ export function ConfigPage() {
     if (ok) notify.success('内核已重启', '配置已重新载入，连接与运行状态已刷新')
   }
 
+  if (!client) {
+    return (
+      <div>
+        <PageHeader title="配置中心" />
+        <EmptyState icon={<Power size={20} />} title="尚未连接控制器" />
+      </div>
+    )
+  }
+
   if (configQuery.isLoading || !form || !baseline) {
     return (
       <div>
@@ -313,8 +322,8 @@ export function ConfigPage() {
         title="配置中心"
         actions={
           <>
-            <SoftBadge tone={isDemo ? 'warning' : 'success'} dot className="h-9 px-3">
-              {isDemo ? '演示内核参数' : '实时运行时配置'}
+            <SoftBadge tone="success" dot className="h-9 px-3">
+              实时运行时配置
             </SoftBadge>
             <Button
               variant="default"

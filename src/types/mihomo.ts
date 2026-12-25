@@ -1,5 +1,3 @@
-export type DataSourceKind = 'live' | 'demo'
-
 export type ProxyMode = 'rule' | 'global' | 'direct'
 
 export interface DelayHistoryItem {

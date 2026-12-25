@@ -50,7 +50,10 @@ async function toast(text, timeout = 10000) {
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('text=网络运行', { timeout: 15000 })
-  await go('#/settings')
+  const setupDialog = page.locator('[role="dialog"]:not([data-type])')
+  await setupDialog.getByRole('heading', { name: '添加核心' }).waitFor({ timeout: 5000 })
+  assert((await setupDialog.textContent()).includes('未检测到可用的 mihomo 控制器'), '未连接时应弹出添加核心引导')
+  await setupDialog.getByRole('button', { name: '在偏好设置中配置' }).click()
   await page.getByRole('heading', { name: '偏好设置', level: 1 }).waitFor()
 
   const controllerSection = page.getByRole('region', { name: '控制器连接' })
@@ -353,29 +356,34 @@ try {
   await profileSection.getByLabel('方案密钥').fill('test-secret')
   await profileSection.getByRole('button', { name: '保存为新方案' }).click()
   await toast('控制器方案已保存')
-  const liveControllerSection = page.getByRole('region', { name: '控制器连接' })
-  await liveControllerSection.getByRole('button', { name: '切换到演示数据' }).click()
-  await toast('已切换到演示数据')
-  await page.getByText('演示模式', { exact: true }).first().waitFor({ timeout: 5000 })
+  assert((await profileSection.textContent()).includes('使用中'), '匹配当前连接的方案应标记使用中')
+  await profileSection.getByLabel('方案名称').fill('不可达')
+  await profileSection.getByLabel('方案控制器地址').fill('http://127.0.0.1:59999')
+  await profileSection.getByRole('button', { name: '保存为新方案' }).click()
+  await toast('控制器方案已保存')
   await profileSection.getByRole('button', { name: '应用', exact: true }).click()
-  await toast('已应用控制器方案')
+  await toast('应用方案失败', 8000)
   await page.getByText('实时在线', { exact: true }).first().waitFor({ timeout: 8000 })
+  await profileSection.getByRole('button', { name: '删除方案 不可达' }).click()
+  await toast('已删除控制器方案')
   await page.getByRole('button', { name: '更多' }).click()
   const appliedDialog = page.locator('[role="dialog"]:not([data-type])')
   await appliedDialog.waitFor({ timeout: 3000 })
-  assert((await appliedDialog.textContent()).includes('Mihomo 控制器'), 'applied profile should reconnect live')
+  assert((await appliedDialog.textContent()).includes('Mihomo 控制器'), 'connected view should show live controller')
+  assert((await appliedDialog.textContent()).includes('v1.19.10-live-mock'), 'more sheet should show live version')
   await page.keyboard.press('Escape')
   await appliedDialog.waitFor({ state: 'hidden', timeout: 3000 })
-  ok('连接方案一键应用：从演示数据重新连接真实控制器')
+  ok('连接方案保存、当前标记与不可达方案失败后保留实时连接')
 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: '偏好设置', level: 1 }).waitFor({ timeout: 15000 })
   await page.getByText('实时在线', { exact: true }).first().waitFor({ timeout: 8000 })
-  assert(
-    (await page.evaluate(() => JSON.parse(localStorage.getItem('hjvozb.gmgqkrmjua.k3') || '{}').mode)) ===
-      'live',
-    'live mode should persist in localStorage',
+  assert((await page.locator('[role="dialog"]:not([data-type])').count()) === 0, '已保存控制器不应弹出添加核心引导')
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('hjvozb.gmgqkrmjua.k3') || '{}'),
   )
+  assert(stored.endpoint === mockUrl && stored.secret === 'test-secret', '控制器地址与密钥应持久化')
+  assert(!('mode' in stored), '持久化配置不应包含演示模式字段')
   await page.getByRole('button', { name: '更多' }).click()
   const reloadedDialog = page.locator('[role="dialog"]:not([data-type])')
   await reloadedDialog.waitFor({ timeout: 3000 })
@@ -386,8 +394,8 @@ try {
   await go('#/')
   await page.waitForTimeout(1000)
   await page.screenshot({ path: path.resolve('.shots/live-dashboard.png'), fullPage: true })
-  assert(!(await page.locator('main').textContent()).includes('演示数据模式'), 'reconnected view must remain live')
-  ok('实时控制器配置持久化，刷新后自动重连且不回退演示模式')
+  assert(!(await page.locator('body').textContent()).includes('演示'), 'live view must not include demo copy')
+  ok('实时控制器配置持久化，刷新后自动重连')
 
   assert(errors.length === 0, `runtime errors detected: ${errors.join(' | ')}`)
   console.log(`\nALL ${passed} LIVE CHECKS PASSED — runtime errors: ${errors.length}`)

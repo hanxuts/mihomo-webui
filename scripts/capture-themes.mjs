@@ -1,11 +1,30 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { startTestController } from './test-controller.mjs'
 
 const baseUrl = process.env.WEBUI_URL ?? 'http://127.0.0.1:5173'
 const outDir = process.env.SHOT_DIR ?? path.resolve('.shots')
 const edgePath =
   process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const controllerPort = Number(process.env.TEST_CONTROLLER_PORT ?? 19191)
+const controllerSeed = JSON.stringify({
+  endpoint: `http://127.0.0.1:${controllerPort}`,
+  secret: '',
+  profiles: [],
+})
+const testController = await startTestController({ port: controllerPort, secret: '' })
+const seedController = (context) =>
+  context.addInitScript(
+    ({ key, value }) => {
+      try {
+        if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value)
+      } catch {
+        // Storage blocked scenarios are covered by smoke.
+      }
+    },
+    { key: 'hjvozb.gmgqkrmjua.k3', value: controllerSeed },
+  )
 
 mkdirSync(outDir, { recursive: true })
 
@@ -69,6 +88,7 @@ try {
     locale: 'zh-CN',
     colorScheme: 'dark',
   })
+  await seedController(darkWide)
   await darkWide.addInitScript(() => {
     window.localStorage.setItem(
       'mihomo.appearance.v1',
@@ -101,6 +121,7 @@ try {
       locale: 'zh-CN',
       colorScheme: mode,
     })
+    await seedController(context)
     if (mode === 'dark') {
       await context.addInitScript(() => {
         window.localStorage.setItem(
@@ -141,6 +162,7 @@ try {
       locale: 'zh-CN',
       colorScheme: 'light',
     })
+    await seedController(context)
     const page = await context.newPage()
     const errors = track(page, `${width}px`)
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
@@ -178,5 +200,6 @@ try {
   console.error(`capture-themes failed: ${error.message}`)
 } finally {
   await browser.close()
+  await testController.close()
 }
 if (failed) process.exitCode = 1

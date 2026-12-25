@@ -81,7 +81,7 @@ function MetricCard({
 
 export function DashboardPage() {
   const { resolvedTheme, resolvedReduceMotion } = useAppearance()
-  const { client, demoReason } = useMihomoCore()
+  const { client } = useMihomoCore()
   const { setMode, testGroup } = useMihomoActions()
   const { trafficHistory, currentTraffic, memory } = useMihomoStream()
   const notify = useNotify()
@@ -96,7 +96,6 @@ export function DashboardPage() {
   const snapshot = connectionsQuery.data
   const connections = useMemo(() => snapshot?.connections ?? [], [snapshot])
   const mode = (configQuery.data?.mode as ProxyMode | undefined) ?? 'rule'
-  const isDemo = client?.kind === 'demo'
 
   const visibleGroups = useMemo(
     () =>
@@ -174,12 +173,9 @@ export function DashboardPage() {
           <div className="coui-inset min-w-0 p-3">
             <dt className="text-[12px] font-medium text-[var(--text-2)]">数据源</dt>
             <dd className="mt-1 min-w-0">
-              <SoftBadge tone={isDemo ? 'warning' : 'success'} dot>
-                {isDemo ? '演示数据模式' : 'Mihomo 控制器已连接'}
+              <SoftBadge tone={client ? 'success' : 'info'} dot>
+                {client ? 'Mihomo 控制器已连接' : '尚未连接控制器'}
               </SoftBadge>
-              {isDemo && demoReason ? (
-                <p className="mt-1.5 break-words text-[12px] text-[var(--text-3)]">{demoReason}</p>
-              ) : null}
             </dd>
           </div>
         </dl>
@@ -288,7 +284,7 @@ export function DashboardPage() {
           icon={Cpu}
           footer={
             <span>
-              数据源 <strong className="font-medium text-[var(--text-1)]">{isDemo ? '演示引擎' : '实时内核'}</strong>
+              数据源 <strong className="font-medium text-[var(--text-1)]">实时内核</strong>
               {memory.oslimit ? ` · 上限 ${formatBytes(memory.oslimit)}` : ''}
             </span>
           }

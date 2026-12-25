@@ -2,8 +2,6 @@ import type {
   ConfigPatch,
   ConnectionItem,
   ConnectionsSnapshot,
-  DataSourceKind,
-  LogEntry,
   MihomoConfig,
   ProxyItem,
   ProxyMode,
@@ -20,7 +18,6 @@ export interface ReloadConfigPayload {
 }
 
 export interface MihomoClient {
-  readonly kind: DataSourceKind
   readonly id: string
   readonly endpoint: string
   getVersion(): Promise<VersionInfo>
@@ -50,8 +47,3 @@ export interface MihomoClient {
 }
 
 export type ConnectionWithMeta = ConnectionItem & { speedUp?: number; speedDown?: number }
-
-export interface LogFeed {
-  entries: LogEntry[]
-  subscribe: (listener: (entry: LogEntry) => void) => () => void
-}

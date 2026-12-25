@@ -12,20 +12,18 @@ import { cn } from '@/lib/utils'
 
 function StreamPill() {
   const { client, streamStatus } = useMihomoCore()
-  const isDemo = client?.kind === 'demo'
-  const isLive = client?.kind === 'live'
   let label = '正在连接'
   let tone = 'info'
-  if (isDemo) {
-    label = '演示模式'
+  if (!client) {
+    label = '未连接核心'
     tone = 'warning'
-  } else if (isLive && streamStatus === 'open') {
+  } else if (streamStatus === 'open') {
     label = '实时在线'
     tone = 'success'
-  } else if (isLive && (streamStatus === 'reconnecting' || streamStatus === 'fallback')) {
+  } else if (streamStatus === 'reconnecting' || streamStatus === 'fallback') {
     label = '流重连中'
     tone = 'warning'
-  } else if (isLive) {
+  } else {
     label = '控制器在线'
     tone = 'info'
   }

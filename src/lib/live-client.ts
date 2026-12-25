@@ -61,7 +61,6 @@ function normalizeConnection(raw: Partial<ConnectionItem> & { id?: string }): Co
 }
 
 export class LiveClient implements MihomoClient {
-  readonly kind = 'live' as const
   readonly id: string
   readonly endpoint: string
   readonly secret: string
