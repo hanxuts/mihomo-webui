@@ -187,7 +187,8 @@ export function Topbar({
     <header
       ref={barRef}
       data-settings={isSettings ? 'true' : undefined}
-      className="coui-topbar coui-material -mx-4 mb-4 gap-2 px-4 min-[600px]:-mx-6 min-[600px]:px-6 min-[840px]:-mx-10 min-[840px]:px-10"
+      data-searching={searchActive || undefined}
+      className="coui-topbar coui-material -mx-4 gap-2 px-4 min-[600px]:-mx-6 min-[600px]:px-6 min-[840px]:-mx-10 min-[840px]:mb-4 min-[840px]:px-10"
     >
       <IconButton
         label="打开导航菜单"

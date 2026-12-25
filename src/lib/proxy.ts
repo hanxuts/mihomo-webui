@@ -1,9 +1,7 @@
 import type { MihomoConfig, ProxyItem, ProxyProvider, SubscriptionInfo } from '@/types/mihomo'
 
-export function orderProxyGroups(groups: ProxyItem[], config: MihomoConfig | undefined, globalOrder?: string[]): ProxyItem[] {
-  // Standard mihomo omits proxy-groups from /configs but lists groups in GLOBAL.all.
-  const configured = config?.['proxy-groups']
-  const order = configured?.length ? configured.map(group => group.name) : globalOrder
+export function orderProxyGroups(groups: ProxyItem[], config: MihomoConfig | undefined): ProxyItem[] {
+  const order = config?.['proxy-groups']?.map(group => group.name)
   if (!order?.length) return groups
 
   const remaining = new Map(groups.map(group => [group.name, group]))

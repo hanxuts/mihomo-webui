@@ -195,17 +195,13 @@ export function DashboardPage() {
         (proxy) =>
           isGroup(proxy) &&
           proxy.name !== 'GLOBAL' &&
-          !proxy.hidden &&
           proxy.name !== 'DIRECT' &&
           proxy.name !== 'REJECT',
       ),
     [proxyMap],
   )
 
-  const selectableGroups = useMemo(
-    () => visibleGroups.filter((group) => ['selector', 'urltest', 'fallback'].includes(group.type.toLowerCase())),
-    [visibleGroups],
-  )
+  const testableGroups = visibleGroups
 
   useEffect(() => {
     if (!memory.inuse) return
@@ -234,7 +230,7 @@ export function DashboardPage() {
   }
 
   const handleTestAll = async () => {
-    const targets = selectableGroups.slice(0, 5).map((group) => group.name)
+    const targets = testableGroups.map((group) => group.name)
     if (targets.length === 0) {
       notify.info('没有可测速的策略组')
       return
@@ -509,7 +505,7 @@ export function DashboardPage() {
 
           <div className="mt-auto grid grid-cols-1 gap-2 pt-4 sm:grid-cols-2">
             <Link
-              to="/proxies"
+              to={exit.groupName ? `/proxies?group=${encodeURIComponent(exit.groupName)}` : '/proxies'}
               className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3 text-[13px] font-medium text-white transition hover:brightness-105"
             >
               管理代理节点

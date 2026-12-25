@@ -365,7 +365,17 @@
     align-items: center;
     gap: 8px;
     overflow-anchor: none;
-    transition: height var(--motion-enter);
+  }
+
+  /* Keep scroll height constant while the sticky header collapses. */
+  @media (width < 840px) {
+    .coui-topbar {
+      margin-bottom: calc(1rem + (var(--coui-expanded) - 52px) * var(--coui-collapse));
+    }
+
+    .coui-topbar[data-searching] {
+      margin-bottom: 1rem;
+    }
   }
 
   .coui-topbar[data-settings='true'] {
