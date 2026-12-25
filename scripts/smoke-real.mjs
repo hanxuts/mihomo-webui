@@ -112,7 +112,12 @@ try {
   const dashboardText = await page.locator('body').textContent()
   assert(dashboardText.includes('Mihomo 控制器已连接'), 'real dashboard should show live connection')
   assert(!dashboardText.includes('演示数据模式'), 'real dashboard must not show demo')
-  assert(dashboardText.includes('v1.19.35'), 'sidebar should show actual core version')
+  await page.getByRole('button', { name: '更多' }).click()
+  const moreDialog = page.locator('[role="dialog"]:not([data-type])')
+  await moreDialog.waitFor({ timeout: 3000 })
+  assert((await moreDialog.textContent()).includes('v1.19.35'), 'more sheet should show actual core version')
+  await page.keyboard.press('Escape')
+  await moreDialog.waitFor({ state: 'hidden', timeout: 3000 })
   await page.screenshot({ path: path.resolve('.shots/real-dashboard.png'), fullPage: true })
   ok('真实内核概览展示连接状态、版本、零流量基线与实时日志')
 

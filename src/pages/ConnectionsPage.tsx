@@ -356,7 +356,7 @@ export function ConnectionsPage() {
   if (connectionsQuery.isLoading) {
     return (
       <div>
-        <PageHeader title="实时连接" description="正在读取当前活跃连接快照…" />
+        <PageHeader title="实时连接" />
         <LoadingPanel rows={8} />
       </div>
     )
@@ -365,7 +365,7 @@ export function ConnectionsPage() {
   if (connectionsQuery.isError) {
     return (
       <div>
-        <PageHeader title="实时连接" description="追踪活跃连接、链路与流量" />
+        <PageHeader title="实时连接" />
         <ErrorPanel
           message={connectionsQuery.error?.message ?? '无法读取连接快照，请检查内核连接。'}
           onRetry={() => void refresh(['connections'])}
@@ -418,7 +418,6 @@ export function ConnectionsPage() {
     <div>
       <PageHeader
         title="实时连接"
-        description="实时观察每条活跃连接的来源、目标、匹配规则与代理链路，并可按单条或批量终止连接。"
         actions={
           <>
             <Button
@@ -559,10 +558,6 @@ export function ConnectionsPage() {
             显示 <strong className="coui-tabular font-medium text-[var(--text-1)]">{filtered.length}</strong> / {allConnections.length} 条连接
             {hasFilter ? '（已应用筛选）' : ''}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="status-dot bg-[var(--success)] text-[var(--success)]" />
-            WebSocket 快照每秒更新，操作后立即同步
-          </span>
         </div>
       </section>
 
@@ -571,11 +566,6 @@ export function ConnectionsPage() {
           <EmptyState
             icon={<Wifi size={20} />}
             title={allConnections.length === 0 ? '当前没有活跃连接' : '没有符合条件的连接'}
-            description={
-              allConnections.length === 0
-                ? '当设备通过代理端口发起请求后，连接会实时出现在这里。'
-                : '尝试调整搜索关键词、网络协议或规则筛选条件。'
-            }
             action={
               hasFilter ? (
                 <Button variant="default" size="sm" className="h-9" onClick={resetFilters}>

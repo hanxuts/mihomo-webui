@@ -405,7 +405,6 @@ export function ProvidersPage() {
     <div>
       <PageHeader
         title="资源中心"
-        description="管理远程代理订阅、本地节点集合与规则集提供者，查看订阅配额与更新时间。"
         actions={
           <>
             <Button variant="accent" size="md" onClick={() => void handleUpdateAll()} disabled={updatingAll}>
@@ -478,11 +477,6 @@ export function ProvidersPage() {
             <EmptyState
               icon={<Layers size={20} />}
               title={search ? '没有匹配的代理提供者' : '尚未配置代理提供者'}
-              description={
-                search
-                  ? '尝试更换搜索关键词，或清空搜索查看全部提供者。'
-                  : '在 mihomo 配置中添加 proxy-providers 后，这里会显示订阅与节点集合。'
-              }
             />
           </div>
         ) : (
@@ -505,11 +499,6 @@ export function ProvidersPage() {
           <EmptyState
             icon={<Layers size={20} />}
             title={search ? '没有匹配的规则提供者' : '尚未配置规则提供者'}
-            description={
-              search
-                ? '尝试更换搜索关键词，或清空搜索查看全部规则集。'
-                : '在 mihomo 配置中添加 rule-providers 后，这里会显示规则集与条目数量。'
-            }
           />
         </div>
       ) : (

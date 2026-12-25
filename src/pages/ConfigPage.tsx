@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle,
   ArchiveRestore,
   Database,
   Eraser,
@@ -153,15 +152,12 @@ function SaveBar({
       ref={barRef}
       role="region"
       aria-label="未保存的配置更改"
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-3 border-t border-[var(--line)] bg-[var(--surface-top)] px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 min-[840px]:sticky min-[840px]:inset-x-auto min-[840px]:bottom-4 min-[840px]:z-20 min-[840px]:mt-5 min-[840px]:rounded-[20px] min-[840px]:border min-[840px]:border-[var(--line)] min-[840px]:px-5 min-[840px]:py-3 min-[840px]:pb-3"
+      className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap)+env(safe-area-inset-bottom)+12px)] z-40 flex flex-col gap-3 border-t border-[var(--line)] bg-[var(--surface-top)] px-4 pt-3 pb-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 min-[840px]:sticky min-[840px]:inset-x-auto min-[840px]:bottom-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap)+env(safe-area-inset-bottom)+16px)] min-[840px]:z-20 min-[840px]:mt-5 min-[840px]:rounded-[20px] min-[840px]:border min-[840px]:border-[var(--line)] min-[840px]:px-5 min-[840px]:py-3 min-[840px]:pb-3"
     >
       <div className="flex items-center gap-2.5">
         <span className="size-2 flex-none rounded-full bg-[var(--warning)]" />
         <p className="text-[14px] font-medium text-[var(--text-1)]">
           运行时配置有未保存的更改
-          <span className="ml-2 hidden text-[13px] font-normal text-[var(--text-2)] sm:inline">
-            保存后将通过 PATCH /configs 立即应用
-          </span>
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -293,7 +289,7 @@ export function ConfigPage() {
   if (configQuery.isLoading || !form || !baseline) {
     return (
       <div>
-        <PageHeader title="配置中心" description="正在读取运行时配置…" />
+        <PageHeader title="配置中心" />
         <LoadingPanel rows={9} />
       </div>
     )
@@ -302,7 +298,7 @@ export function ConfigPage() {
   if (configQuery.isError) {
     return (
       <div>
-        <PageHeader title="配置中心" description="运行时参数、重载与内核维护" />
+        <PageHeader title="配置中心" />
         <ErrorPanel
           message={configQuery.error?.message ?? '无法读取运行时配置，请检查内核连接。'}
           onRetry={() => void refresh(['config'])}
@@ -315,7 +311,6 @@ export function ConfigPage() {
     <div className={cn(dirty && 'pb-[calc(var(--save-bar-height,0px)+16px)] min-[840px]:pb-0')}>
       <PageHeader
         title="配置中心"
-        description="调整内核运行时参数、重新加载 YAML 配置，并执行缓存清理或重启等维护操作。"
         actions={
           <>
             <SoftBadge tone={isDemo ? 'warning' : 'success'} dot className="h-9 px-3">
@@ -339,13 +334,9 @@ export function ConfigPage() {
 
       <div className="grid grid-cols-1 items-start gap-4 min-[840px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <PreferenceSection
-            title="代理与监听"
-            description="配置本地代理端口、局域网共享及上游调度模式"
-          >
+          <PreferenceSection title="代理与监听">
             <PreferenceRow
               title="出站代理模式"
-              description="切换后立即影响新建连接的分流方式"
               className="flex-col items-stretch gap-3 sm:flex-row sm:items-center"
               end={
                 <SegmentedControl
@@ -418,33 +409,26 @@ export function ConfigPage() {
             <div className="border-t border-[var(--line)]">
               <ToggleRow
                 label="允许局域网连接"
-                description="开启后同一局域网内的其他设备可通过本机代理端口访问网络，请确认已设置鉴权或防火墙。"
                 checked={form.allowLan}
                 onChange={(value) => update('allowLan', value)}
               />
               <ToggleRow
                 label="启用 IPv6"
-                description="允许解析与连接 IPv6 目标地址；关闭后仅使用 IPv4。"
                 checked={form.ipv6}
                 onChange={(value) => update('ipv6', value)}
               />
             </div>
           </PreferenceSection>
 
-          <PreferenceSection
-            title="路由与解析"
-            description="调整并发连接、延迟统计口径、进程匹配与 Geo 数据更新"
-          >
+          <PreferenceSection title="路由与解析">
             <div>
               <ToggleRow
                 label="TCP 并发"
-                description="同时向多个解析地址发起连接，取最先成功的请求以降低握手延迟。"
                 checked={form.tcpConcurrent}
                 onChange={(value) => update('tcpConcurrent', value)}
               />
               <ToggleRow
                 label="统一延迟"
-                description="测速时统一完成握手与首包响应，使不同协议间的延迟数值更可比。"
                 checked={form.unifiedDelay}
                 onChange={(value) => update('unifiedDelay', value)}
               />
@@ -475,7 +459,6 @@ export function ConfigPage() {
             <div className="border-t border-[var(--line)]">
               <ToggleRow
                 label="自动更新 Geo 数据库"
-                description="周期性拉取 GeoIP 与 GeoSite 数据，规则匹配会更准确。"
                 checked={form.geoAutoUpdate}
                 onChange={(value) => update('geoAutoUpdate', value)}
               />
@@ -505,20 +488,16 @@ export function ConfigPage() {
                 <input
                   value={form.interfaceName}
                   onChange={(event) => update('interfaceName', event.target.value)}
-                  placeholder="留空表示由系统自动选择默认网卡"
+                  placeholder="默认网卡"
                   className={inputClass}
                 />
               </Field>
             </div>
           </PreferenceSection>
 
-          <PreferenceSection
-            title="TUN 虚拟网卡"
-            description="开启后接管系统全局流量；通常需要管理员或 root 权限"
-          >
+          <PreferenceSection title="TUN 虚拟网卡">
             <PreferenceRow
               title="启用 TUN 模式"
-              description="创建虚拟网卡并接管不遵守系统代理的应用流量。修改后需保存并应用。"
               end={
                 <div className="flex items-center gap-2.5">
                   <SoftBadge tone={form.tunEnable ? 'accent' : 'neutral'}>
@@ -568,14 +547,12 @@ export function ConfigPage() {
             >
               <ToggleRow
                 label="自动配置路由"
-                description="由内核自动添加系统路由表，将流量导向 TUN 虚拟网卡。"
                 checked={form.tunAutoRoute}
                 disabled={!form.tunEnable}
                 onChange={(value) => update('tunAutoRoute', value)}
               />
               <ToggleRow
                 label="自动探测出站接口"
-                description="自动识别默认物理网卡，避免代理回环并保证出站正确。"
                 checked={form.tunAutoDetectInterface}
                 disabled={!form.tunEnable}
                 onChange={(value) => update('tunAutoDetectInterface', value)}
@@ -585,10 +562,7 @@ export function ConfigPage() {
         </div>
 
         <div className="min-w-0">
-          <PreferenceSection
-            title="重新加载配置"
-            description="使用文件路径或内联 YAML 热重载内核配置"
-          >
+          <PreferenceSection title="重新加载配置">
             <div className="px-4 py-4">
               <SegmentedControl
                 value={reloadMode}
@@ -610,13 +584,10 @@ export function ConfigPage() {
                       className={cn(inputClass, 'text-[14px]')}
                     />
                   </Field>
-                  <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-3)]">
-                    路径必须位于内核进程可访问的文件系统中，且不能指向未授权的任意文件。
-                  </p>
                 </div>
               ) : (
                 <div>
-                  <Field label="YAML 配置内容" hint="将覆盖当前运行时配置">
+                  <Field label="YAML 配置内容">
                     <textarea
                       value={reloadPayload}
                       onChange={(event) => setReloadPayload(event.target.value)}
@@ -629,9 +600,6 @@ export function ConfigPage() {
                       )}
                     />
                   </Field>
-                  <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-3)]">
-                    重载会完整替换当前配置。建议先在本地校验 YAML 语法并在维护窗口执行。
-                  </p>
                 </div>
               )}
               <Button
@@ -647,10 +615,9 @@ export function ConfigPage() {
             </div>
           </PreferenceSection>
 
-          <PreferenceSection title="内核维护" description="清理缓存与重启内核等操作">
+          <PreferenceSection title="内核维护">
             <PreferenceRow
               title="清理 FakeIP 缓存"
-              description="释放 FakeIP 地址池中已有映射，后续请求会重新分配。"
               start={
                 <span className="grid size-9 flex-none place-items-center rounded-[12px] bg-[var(--info-soft)] text-[var(--info)]">
                   <Database size={16} />
@@ -665,7 +632,6 @@ export function ConfigPage() {
             />
             <PreferenceRow
               title="清理 DNS 缓存"
-              description="丢弃已缓存的域名解析结果，立即重新向上游查询。"
               start={
                 <span className="grid size-9 flex-none place-items-center rounded-[12px] bg-[var(--warning-soft)] text-[var(--warning)]">
                   <HardDrive size={16} />
@@ -680,7 +646,6 @@ export function ConfigPage() {
             />
             <PreferenceRow
               title="重启 mihomo 内核"
-              description="所有活跃连接会中断，内核重新载入配置并恢复服务。"
               start={
                 <span className="grid size-9 flex-none place-items-center rounded-[12px] bg-[var(--danger-soft)] text-[var(--danger)]">
                   <Power size={16} />
@@ -693,12 +658,6 @@ export function ConfigPage() {
                 </Button>
               }
             />
-            <div className="border-t border-[var(--line)] p-4">
-              <div className="flex items-start gap-2 rounded-[12px] bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--text-2)]">
-                <AlertTriangle size={14} className="mt-0.5 flex-none text-[var(--warning)]" />
-                部分运行时参数需要内核版本支持；若接口返回 404 或参数错误，请升级 mihomo 或通过 YAML 重载。
-              </div>
-            </div>
           </PreferenceSection>
         </div>
       </div>

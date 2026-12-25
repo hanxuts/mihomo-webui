@@ -39,21 +39,14 @@ const TrafficChart = lazy(() =>
 
 function SectionHeading({
   title,
-  description,
   action,
 }: {
   title: string
-  description?: string
   action?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-[18px] leading-[1.36] font-[550] text-[var(--text-1)]">{title}</h2>
-        {description ? (
-          <p className="mt-0.5 break-words text-[13px] text-[var(--text-2)]">{description}</p>
-        ) : null}
-      </div>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <h2 className="min-w-0 text-[18px] leading-[1.36] font-[550] text-[var(--text-1)]">{title}</h2>
       {action ? <div className="flex flex-none flex-wrap items-center gap-2">{action}</div> : null}
     </div>
   )
@@ -163,18 +156,16 @@ export function DashboardPage() {
 
   const downSplit = splitSpeed(currentTraffic.down)
   const upSplit = splitSpeed(currentTraffic.up)
-  const dataSourceText = isDemo ? '当前展示由本地引擎生成的模拟数据，不代表真实内核状态。' : '所有操作均通过 mihomo 外部控制器实时生效。'
 
   return (
     <div className="min-w-0">
       <PageHeader
         title="网络运行"
-        description={`当前以 ${modeLabel(mode)} 调度流量。 ${dataSourceText}`}
         actions={<span className="coui-tabular text-[12px] text-[var(--text-3)]">{dateLabel}</span>}
       />
 
       <section aria-label="网络状态" className="coui-card mb-4 min-w-0 p-4 sm:p-5">
-        <SectionHeading title="网络状态" description="当前模式与数据源" />
+        <SectionHeading title="网络状态" />
         <dl className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="coui-inset min-w-0 p-3">
             <dt className="text-[12px] font-medium text-[var(--text-2)]">当前模式</dt>
@@ -324,7 +315,6 @@ export function DashboardPage() {
         <article className="coui-card min-w-0 p-4 sm:p-5">
           <SectionHeading
             title="实时流量"
-            description="最近 60 秒 · 每秒采样 · 单位自动换算"
             action={
               <div className="flex flex-wrap items-center gap-3 text-[12px] font-medium text-[var(--text-2)]">
                 <span className="inline-flex items-center gap-1.5">

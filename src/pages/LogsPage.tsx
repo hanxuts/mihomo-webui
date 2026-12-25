@@ -185,7 +185,6 @@ export function LogsPage() {
     <div>
       <PageHeader
         title="运行日志"
-        description="实时接收内核日志，按级别与关键词筛选，支持暂停观察、复制与导出当前结果。"
         actions={
           <>
             <Button variant="default" size="md" onClick={handleExport}>
@@ -317,11 +316,6 @@ export function LogsPage() {
             <EmptyState
               icon={<ScrollText size={20} />}
               title={sourceLogs.length === 0 ? '日志流暂时为空' : '没有符合条件的日志'}
-              description={
-                sourceLogs.length === 0
-                  ? '内核有新的运行事件时，会实时显示在这块终端中。'
-                  : '尝试更换关键词或切换日志级别，或者清除筛选条件。'
-              }
               action={
                 sourceLogs.length > 0 ? (
                   <Button
@@ -384,8 +378,7 @@ export function LogsPage() {
             </div>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-3 text-[12px] text-[var(--text-3)] sm:px-5">
-          <span>最多保留最近 400 条日志；更早记录请导出后在本地查看</span>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] px-4 py-3 text-[12px] text-[var(--text-3)] sm:px-5">
           <span className="font-mono text-[11px]">
             UTF-8 · {client?.kind === 'demo' ? 'demo-engine' : 'mihomo-core'}
           </span>

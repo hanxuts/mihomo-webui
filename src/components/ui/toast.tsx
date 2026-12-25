@@ -117,7 +117,7 @@ export function Toaster({ className, ...props }: BaseToast.Viewport.Props) {
       <BaseToast.Viewport
         {...props}
         className={cn(
-          'fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom)+var(--save-bar-height,0px)+8px)] z-300 w-[calc(100vw-2rem)] outline-none sm:right-6 sm:w-[360px]',
+          'fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom)+var(--bottom-nav-height,70px)+var(--bottom-nav-gap,12px)+var(--save-bar-height,0px)+8px)] z-300 w-[calc(100vw-2rem)] outline-none sm:right-6 sm:w-[360px]',
           className,
         )}
       >

@@ -125,10 +125,10 @@ try {
       window.location.hash = '#/settings'
     })
     await page.waitForTimeout(400)
-    await page.getByRole('button', { name: '打开导航菜单' }).click()
+    await page.getByRole('button', { name: '更多' }).click()
     await page.waitForTimeout(400)
     await page.screenshot({
-      path: path.join(outDir, `drawer-mobile${mode === 'dark' ? '-dark' : ''}.png`),
+      path: path.join(outDir, `more-mobile${mode === 'dark' ? '-dark' : ''}.png`),
     })
     allErrors.push(...errors)
     await context.close()
@@ -152,13 +152,11 @@ try {
       } catch (error) {
         throw new Error(`${width}px ${name}: ${error.message}`)
       }
-      if (width === 840 && name === 'dashboard') {
+      if (name === 'dashboard') {
         const hasSidebar = await page.locator('aside').count()
-        if (hasSidebar === 0) throw new Error('840px: sidebar should be mounted')
-      }
-      if (width === 839 && name === 'dashboard') {
-        const hasSidebar = await page.locator('aside').count()
-        if (hasSidebar !== 0) throw new Error('839px: sidebar should not be mounted')
+        if (hasSidebar !== 0) throw new Error(`${width}px: sidebar should not be mounted`)
+        const hasBottomNav = await page.locator('nav[aria-label="主导航"]').count()
+        if (hasBottomNav !== 1) throw new Error(`${width}px: bottom nav should be mounted`)
       }
     }
     allErrors.push(...errors)

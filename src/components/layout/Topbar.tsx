@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import { Bell, ChevronRight, Menu, Moon, Search, Sun } from 'lucide-react'
+import { Bell, ChevronRight, Moon, Search, Sun } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { IconButton } from '@/components/shared/Controls'
@@ -136,13 +136,7 @@ function NotificationBell() {
   )
 }
 
-export function Topbar({
-  onOpenMenu,
-  onOpenCommand,
-}: {
-  onOpenMenu: () => void
-  onOpenCommand: () => void
-}) {
+export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const location = useLocation()
   const { resolvedTheme, toggleTheme, resolvedReduceMotion } = useAppearance()
   const { title, searchActive } = usePageChrome()
@@ -190,13 +184,6 @@ export function Topbar({
       data-searching={searchActive || undefined}
       className="coui-topbar coui-material -mx-4 gap-2 px-4 min-[600px]:-mx-6 min-[600px]:px-6 min-[840px]:-mx-10 min-[840px]:mb-4 min-[840px]:px-10"
     >
-      <IconButton
-        label="打开导航菜单"
-        onClick={onOpenMenu}
-        className="min-[840px]:hidden"
-      >
-        <Menu size={19} />
-      </IconButton>
       <h1 className="coui-topbar__title min-w-0 truncate text-[var(--text-1)]">{title}</h1>
 
       <button

@@ -4,13 +4,11 @@ import { cn } from '@/lib/utils'
 
 export function PreferenceSection({
   title,
-  description,
   action,
   children,
   className,
 }: {
   title: string
-  description?: string
   action?: ReactNode
   children: ReactNode
   className?: string
@@ -23,9 +21,6 @@ export function PreferenceSection({
       <div className="flex items-center justify-between gap-3 px-4">
         <div className="min-w-0">
           <h2 className="text-[18px] leading-[1.36] font-[550] text-[var(--text-1)]">{title}</h2>
-          {description ? (
-            <p className="mt-0.5 text-[13px] leading-[1.38] text-[var(--text-2)]">{description}</p>
-          ) : null}
         </div>
         {action ? <div className="flex flex-none items-center gap-2">{action}</div> : null}
       </div>
@@ -73,13 +68,11 @@ export function PreferenceRow({
 export function RadioPreference({
   name,
   label,
-  description,
   checked,
   onChange,
 }: {
   name: string
   label: string
-  description?: string
   checked: boolean
   onChange: () => void
 }) {
@@ -92,11 +85,6 @@ export function RadioPreference({
         <span className="block text-[16px] leading-[1.36] font-medium break-words text-[var(--text-1)]">
           {label}
         </span>
-        {description ? (
-          <span className="mt-0.5 block text-[13px] leading-[1.38] break-words text-[var(--text-2)]">
-            {description}
-          </span>
-        ) : null}
       </span>
       <input
         type="radio"

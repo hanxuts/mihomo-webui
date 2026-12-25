@@ -18,7 +18,7 @@ export function DialogContent({
       <BaseDialog.Popup
         {...popupProps}
         className={cn(
-          'coui-material-pop fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-201 mx-auto max-h-[calc(100dvh-64px)] w-auto overflow-y-auto rounded-[45px] p-6 outline-none',
+          'coui-material-pop fixed inset-x-3 bottom-[calc(var(--bottom-nav-gap)+env(safe-area-inset-bottom))] z-201 mx-auto max-h-[calc(100dvh-64px)] w-auto overflow-y-auto rounded-[32px] p-6 outline-none',
           'min-[840px]:inset-x-auto min-[840px]:top-1/2 min-[840px]:bottom-auto min-[840px]:left-1/2 min-[840px]:w-[360px] min-[840px]:max-w-[calc(100vw-2rem)] min-[840px]:-translate-x-1/2 min-[840px]:-translate-y-1/2',
           'transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.3,0,0.1,1)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0',
           'min-[840px]:data-[ending-style]:scale-95 min-[840px]:data-[starting-style]:scale-95',

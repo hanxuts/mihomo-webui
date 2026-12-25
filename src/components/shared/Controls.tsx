@@ -194,13 +194,11 @@ export function ErrorPanel({
 export function EmptyState({
   icon,
   title,
-  description,
   action,
   className,
 }: {
   icon?: ReactNode
   title: string
-  description?: string
   action?: ReactNode
   className?: string
 }) {
@@ -210,9 +208,6 @@ export function EmptyState({
         {icon ?? <TriangleAlert size={20} />}
       </span>
       <h3 className="mt-3.5 text-[16px] font-medium text-[var(--text-1)]">{title}</h3>
-      {description ? (
-        <p className="mt-1 max-w-sm text-[13px] leading-[1.38] text-[var(--text-2)]">{description}</p>
-      ) : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )
@@ -287,13 +282,11 @@ export function PlainSelect({
 
 export function ToggleRow({
   label,
-  description,
   checked,
   onChange,
   disabled,
 }: {
   label: string
-  description?: string
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
@@ -301,7 +294,6 @@ export function ToggleRow({
   return (
     <PreferenceRow
       title={label}
-      description={description}
       disabled={disabled}
       end={
         <NativeSwitch

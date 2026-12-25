@@ -7,14 +7,12 @@ import {
   Eye,
   EyeOff,
   Info,
-  LockKeyhole,
   Plus,
   Radio,
   Save,
   Server,
   Sparkles,
   Trash2,
-  Wand2,
   Wifi,
   XCircle,
 } from 'lucide-react'
@@ -64,13 +62,11 @@ function ControllerStatus({
         <p className="text-[14px] font-medium break-words text-[var(--text-1)]">
           {isDemo ? '演示数据模式' : online ? '实时控制器已连接' : '尚未连接控制器'}
         </p>
-        <p className="mt-0.5 text-[13px] leading-[1.38] break-words text-[var(--text-2)]">
-          {isDemo
-            ? '本地模拟引擎驱动，所有页面操作仅作用于演示数据'
-            : streamStatus === 'open'
-              ? 'REST 与 WebSocket 流均处于在线状态'
-              : `WebSocket 状态：${streamStatus}`}
-        </p>
+        {!isDemo && streamStatus !== 'open' ? (
+          <p className="mt-0.5 text-[13px] leading-[1.38] break-words text-[var(--text-2)]">
+            WebSocket 状态：{streamStatus}
+          </p>
+        ) : null}
       </div>
       <SoftBadge tone={isDemo ? 'warning' : online ? 'success' : 'info'} dot>
         {isDemo ? 'DEMO' : online ? 'LIVE' : 'IDLE'}
@@ -188,46 +184,32 @@ export function SettingsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="偏好设置"
-        description="管理明暗外观、动效偏好，以及 mihomo 控制器连接与本地保存的连接方案。"
-        actions={
-          <SoftBadge tone="accent" className="h-9 px-3">
-            <Wand2 size={13} />
-            所有外观更改即时生效
-          </SoftBadge>
-        }
-      />
+      <PageHeader title="偏好设置" />
 
       <PreferenceSection
         title="明暗模式"
-        description="选择明暗主题与动效偏好，设置会保存在当前浏览器中"
         action={<SoftBadge tone="neutral">{resolvedTheme === 'dark' ? '当前：深色' : '当前：浅色'}</SoftBadge>}
       >
         <RadioPreference
           name="settings-theme"
           label="浅色"
-          description="始终使用浅色外观"
           checked={theme === 'light'}
           onChange={() => setTheme('light')}
         />
         <RadioPreference
           name="settings-theme"
           label="深色"
-          description="始终使用深色外观"
           checked={theme === 'dark'}
           onChange={() => setTheme('dark')}
         />
         <RadioPreference
           name="settings-theme"
           label="跟随系统"
-          description="随设备外观自动切换"
           checked={theme === 'system'}
           onChange={() => setTheme('system')}
         />
         <PreferenceRow
           title="减少动态效果"
-          description="关闭页面过渡与动画效果；系统开启“减少动态效果”时也会自动生效。"
           end={
             <NativeSwitch
               checked={reduceMotion}
@@ -241,7 +223,6 @@ export function SettingsPage() {
       <div className="mb-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
         <PreferenceSection
           title="控制器连接"
-          description="配置 mihomo 外部控制器的 REST 与 WebSocket 地址及密钥"
           className="xl:col-span-7"
           action={
             <Button variant="default" size="sm" onClick={handleUseDemo} disabled={isDemo}>
@@ -273,10 +254,6 @@ export function SettingsPage() {
                   inputClassName="font-mono text-[14px]"
                 />
               </Field>
-              <p className="mt-1.5 text-[12px] leading-[1.38] break-words text-[var(--text-3)]">
-                填写 mihomo 配置中 <code className="font-mono">external-controller</code> 的完整监听地址。
-                若通过内核的 <code className="font-mono">external-ui</code> 访问，通常可填写当前页面来源（同源）。
-              </p>
             </div>
             <div>
               <Field label="控制器密钥" hint="Secret · 可留空">
@@ -303,9 +280,6 @@ export function SettingsPage() {
                   }
                 />
               </Field>
-              <p className="mt-1.5 text-[12px] leading-[1.38] break-words text-[var(--text-3)]">
-                密钥仅保存在当前浏览器的本地存储中，用于向控制器发送 Bearer 鉴权请求，不会上传到任何第三方。
-              </p>
             </div>
 
             {probeResult ? (
@@ -352,23 +326,11 @@ export function SettingsPage() {
               </Button>
             </div>
 
-            <div className="coui-inset p-4">
-              <div className="flex items-center gap-2 text-[14px] font-medium text-[var(--text-1)]">
-                <LockKeyhole size={14} className="text-[var(--accent-text)]" />
-                连接与安全提示
-              </div>
-              <ul className="mt-2 space-y-1.5 text-[13px] leading-[1.38] break-words text-[var(--text-2)]">
-                <li>• 远程访问控制器时建议使用 HTTPS 反向代理，并启用强随机密钥。</li>
-                <li>• 浏览器直连不同端口需要内核或反向代理允许对应来源的跨域请求（CORS）。</li>
-                <li>• 不要把未受鉴权的控制器直接暴露在公网；可通过 mihomo 的 <code className="font-mono">external-ui</code> 同源托管本界面，避免跨域配置。</li>
-              </ul>
-            </div>
           </div>
         </PreferenceSection>
 
         <PreferenceSection
           title="连接方案"
-          description="保存多个控制器地址与密钥，随时一键切换"
           className="xl:col-span-5"
           action={<SoftBadge tone="accent">{profiles.length} 个方案</SoftBadge>}
         >
@@ -379,9 +341,6 @@ export function SettingsPage() {
                   <Cloud size={18} />
                 </span>
                 <p className="mt-3 text-[14px] font-medium text-[var(--text-1)]">还没有保存的方案</p>
-                <p className="mx-auto mt-1 max-w-xs text-[13px] leading-[1.38] text-[var(--text-2)]">
-                  将常用的本机、软路由或远程控制器保存为方案，之后无需重复输入地址与密钥。
-                </p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -499,10 +458,7 @@ export function SettingsPage() {
         </PreferenceSection>
       </div>
 
-      <PreferenceSection
-        title="关于 ColorBoard"
-        description="COUI 17 设计规范 · 界面信息"
-      >
+      <PreferenceSection title="关于 ColorBoard">
         <PreferenceRow
           title="内核版本"
           description={kernelDetail}
@@ -523,7 +479,6 @@ export function SettingsPage() {
         />
         <PreferenceRow
           title="WebSocket"
-          description="traffic · memory · connections · logs"
           end={
             <span className="text-[14px] font-medium break-words text-[var(--text-1)]">
               {streamStatus === 'open' ? '实时在线' : streamStatus}
@@ -532,7 +487,6 @@ export function SettingsPage() {
         />
         <PreferenceRow
           title="界面版本"
-          description="ColorBoard"
           end={<span className="whitespace-nowrap text-[14px] font-medium text-[var(--text-1)]">v1.0.0</span>}
         />
       </PreferenceSection>

@@ -270,7 +270,7 @@ export function RulesPage() {
   if (rulesQuery.isLoading) {
     return (
       <div>
-        <PageHeader title="路由规则" description="正在读取内核规则列表…" />
+        <PageHeader title="路由规则" />
         <LoadingPanel rows={8} />
       </div>
     )
@@ -279,7 +279,7 @@ export function RulesPage() {
   if (rulesQuery.isError) {
     return (
       <div>
-        <PageHeader title="路由规则" description="查看、筛选并临时启停分流规则" />
+        <PageHeader title="路由规则" />
         <ErrorPanel
           message={rulesQuery.error?.message ?? '无法读取规则列表，请检查内核连接。'}
           onRetry={() => void refresh(['rules'])}
@@ -289,10 +289,10 @@ export function RulesPage() {
   }
 
   const statCards = [
-    { label: '规则总数', value: stats.total, icon: ListTree, tone: 'accent' as const, hint: '按配置顺序自上而下匹配' },
-    { label: '已启用', value: stats.enabled, icon: CheckCircle2, tone: 'success' as const, hint: '正在参与流量分流' },
-    { label: '已停用', value: stats.disabled, icon: Ban, tone: 'danger' as const, hint: '匹配时会被跳过' },
-    { label: '累计命中', value: stats.hits, icon: Hash, tone: 'violet' as const, hint: '来自规则命中计数' },
+    { label: '规则总数', value: stats.total, icon: ListTree, tone: 'accent' as const },
+    { label: '已启用', value: stats.enabled, icon: CheckCircle2, tone: 'success' as const },
+    { label: '已停用', value: stats.disabled, icon: Ban, tone: 'danger' as const },
+    { label: '累计命中', value: stats.hits, icon: Hash, tone: 'violet' as const },
   ]
 
   const paginationControls = (
@@ -360,7 +360,6 @@ export function RulesPage() {
     <div>
       <PageHeader
         title="路由规则"
-        description="逐条查看分流逻辑、命中次数与目标策略，并按需临时启停某条规则。"
         actions={
           <>
             <Link
@@ -397,7 +396,6 @@ export function RulesPage() {
               <p className="coui-tabular mt-2.5 text-[28px] leading-none font-[550] text-[var(--text-1)]">
                 {formatCount(stat.value)}
               </p>
-              <p className="mt-2 text-[12px] text-[var(--text-3)]">{stat.hint}</p>
             </div>
           )
         })}
@@ -454,7 +452,6 @@ export function RulesPage() {
             显示 <strong className="coui-tabular font-medium text-[var(--text-1)]">{filteredRules.length}</strong> / {rules.length} 条规则
             {hasActiveFilter ? '（已应用筛选）' : ''}
           </span>
-          <span>规则按从上到下的顺序匹配，停用后重启或重载配置会恢复</span>
         </div>
       </section>
 
@@ -463,11 +460,6 @@ export function RulesPage() {
           <EmptyState
             icon={<Search size={20} />}
             title={rules.length === 0 ? '当前配置没有路由规则' : '没有符合条件的规则'}
-            description={
-              rules.length === 0
-                ? '添加规则或 rule-providers 后，可在这里查看每条规则的命中与策略。'
-                : '调整关键词或筛选条件，或者清除全部筛选重新查看。'
-            }
             action={
               hasActiveFilter ? (
                 <Button variant="default" size="sm" className="h-9" onClick={resetFilters}>

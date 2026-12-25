@@ -268,7 +268,7 @@ try {
   assert(await picker.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight), '手机弹窗不应越界')
   await picker.getByRole('button', { name: '测试策略组延迟' }).click()
   await toast(page, '测速完成', 12000)
-  await rows.filter({ hasText: '东京 · 樱雾 02' }).locator('[aria-pressed]').click()
+  await picker.getByRole('button', { name: '🇯🇵 东京 · 樱雾 02', exact: true }).click()
   await toast(page, '出口已切换')
   await picker.getByRole('button', { name: '恢复自动' }).click()
   await toast(page, '已恢复自动调度')
@@ -278,7 +278,7 @@ try {
   await picker.waitFor({ state: 'hidden' })
   await page.setViewportSize({ width: 1440, height: 1000 })
   await groups.nth(2).click()
-  await rows.filter({ hasText: '东京 · 樱雾 02' }).locator('[aria-pressed]').click()
+  await picker.getByRole('button', { name: '🇯🇵 东京 · 樱雾 02', exact: true }).click()
   await toast(page, '出口已切换')
   await page.waitForFunction(() => document.querySelectorAll('ul[aria-label="策略组"] li')[2]?.textContent?.includes('东京 · 樱雾 02'))
   assert((await page.locator('ul[aria-label="策略组"] li').nth(2).textContent())?.includes('东京 · 樱雾 02'), '策略组入口应反映所选出口')
@@ -500,23 +500,68 @@ try {
     assert(Math.abs(box.height - 52) <= 1, `settings 滚动后顶栏应折叠到 52，实际 ${box.height}`)
     assert(fontSize === '18px', `settings 折叠标题应为 18px，实际 ${fontSize}`)
 
-    // Mobile drawer: focus stays inside, Escape closes and restores focus
+    // Bottom navigation and More sheet: floating five entries, scroll show/hide, focus trap
     await mobilePage.evaluate(() => window.scrollTo(0, 0))
-    const menuTrigger = mobilePage.getByRole('button', { name: '打开导航菜单' })
-    await menuTrigger.click()
+    await mobilePage.waitForFunction(
+      () => !document.querySelector('nav[aria-label="主导航"]')?.hasAttribute('data-hidden'),
+    )
+    await mobilePage.waitForTimeout(300)
+    const bottomNav = mobilePage.getByRole('navigation', { name: '主导航' })
+    await bottomNav.waitFor()
+    const navLabels = await bottomNav.locator('a, button').allInnerTexts()
+    assert(
+      JSON.stringify(navLabels.map((label) => label.trim())) ===
+        JSON.stringify(['首页', '代理节点', '日志', '设置', '更多']),
+      `底栏入口应仅包含 首页/代理节点/日志/设置/更多，实际 ${navLabels.join('|')}`,
+    )
+    assert((await mobilePage.locator('aside').count()) === 0, '底栏布局不应挂载侧栏')
+    const navBox = await bottomNav.boundingBox()
+    assert(
+      navBox && Math.abs(navBox.y + navBox.height - (844 - 12)) <= 1,
+      '浮动底栏应距视口底部 12px',
+    )
+    assert(navBox && navBox.x > 0 && navBox.x + navBox.width < 390, '底栏应左右留白')
+    const navRadius = await bottomNav.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderRadius))
+    assert(navRadius >= 28, `浮动底栏应为大圆角，实际 ${navRadius}`)
+    await mobilePage.evaluate(() => window.scrollTo(0, 320))
+    await mobilePage.waitForFunction(
+      () => document.querySelector('nav[aria-label="主导航"]')?.getAttribute('data-hidden') === 'true',
+    )
+    assert(
+      (await bottomNav.evaluate((node) => getComputedStyle(node).pointerEvents)) === 'none',
+      '向下滚动后底栏应隐藏且不可点击',
+    )
+    await mobilePage.evaluate(() => window.scrollTo(0, 180))
+    await mobilePage.waitForFunction(
+      () => !document.querySelector('nav[aria-label="主导航"]')?.hasAttribute('data-hidden'),
+    )
+    await mobilePage.evaluate(() => window.scrollTo(0, 0))
+    await mobilePage.waitForFunction(
+      () => !document.querySelector('nav[aria-label="主导航"]')?.hasAttribute('data-hidden'),
+    )
+    await mobilePage.waitForTimeout(300)
+    const moreButton = bottomNav.getByRole('button', { name: '更多' })
+    await moreButton.click()
     const dialog = mobilePage.locator('[role="dialog"]:not([data-type])')
     await dialog.waitFor({ timeout: 3000 })
+    const dialogRadius = await dialog.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderRadius))
+    assert(Math.abs(dialogRadius - 32) <= 0.5, `更多面板应为 32px 圆角，实际 ${dialogRadius}`)
     for (let i = 0; i < 4; i += 1) {
       await mobilePage.keyboard.press('Tab')
       const inside = await mobilePage.evaluate(
         () => Boolean(document.activeElement?.closest('[role="dialog"]')),
       )
-      assert(inside, '抽屉焦点不应逃出')
+      assert(inside, '更多面板焦点不应逃出')
     }
     await mobilePage.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden', timeout: 3000 })
     const focusLabel = await mobilePage.evaluate(() => document.activeElement?.getAttribute('aria-label'))
-    assert(focusLabel === '打开导航菜单', 'Escape 关闭抽屉后应回到菜单触发器')
+    assert(focusLabel === '更多', 'Escape 关闭更多面板后应回到更多按钮')
+    await moreButton.click()
+    await dialog.getByRole('link', { name: /路由规则/ }).click()
+    await dialog.waitFor({ state: 'hidden', timeout: 3000 })
+    await waitHeading(mobilePage, '路由规则')
+    assert((await moreButton.getAttribute('data-active')) === 'true', '次级页面应激活更多入口')
 
     // Direct hash refresh on mobile + rules mobile list + cancel/Escape
     await mobilePage.goto(`${baseUrl}/#/rules`, { waitUntil: 'domcontentloaded' })
@@ -535,18 +580,20 @@ try {
     await mobilePage.waitForTimeout(300)
     assert((await mobileRuleSearch.inputValue()) === '', '手机 Escape 应清空规则搜索')
 
-    // 839 -> 840 layout switch
+    // 839 -> 840 layout switch keeps the global bottom bar without a sidebar
     await mobilePage.setViewportSize({ width: 839, height: 900 })
     await mobilePage.waitForTimeout(300)
     assert((await mobilePage.locator('aside').count()) === 0, '839px 不应挂载侧栏')
-    assert((await mobilePage.getByRole('button', { name: '打开导航菜单' }).count()) === 1, '839px 保留菜单入口')
+    assert((await mobilePage.getByRole('navigation', { name: '主导航' }).count()) === 1, '839px 应显示底栏')
     await mobilePage.setViewportSize({ width: 840, height: 900 })
     await mobilePage.waitForTimeout(300)
-    assert((await mobilePage.locator('aside').count()) === 1, '840px 应挂载侧栏')
-    assert((await mobilePage.getByRole('button', { name: '打开导航菜单' }).count()) === 0, '840px 不再有抽屉入口')
+    assert((await mobilePage.locator('aside').count()) === 0, '840px 不应挂载侧栏')
+    assert((await mobilePage.getByRole('navigation', { name: '主导航' }).count()) === 1, '840px 应显示底栏')
+    const wideNavBox = await mobilePage.getByRole('navigation', { name: '主导航' }).boundingBox()
+    assert(wideNavBox && wideNavBox.x > 0 && wideNavBox.width <= 560, '840px 底栏应保持浮动宽度')
     assert(await noHorizontalOverflow(mobilePage), '断点切换不应造成横向溢出')
     assert(mobile.errors.length === 0, `移动端运行时错误: ${mobile.errors.join(' | ')}`)
-    ok('手机顶栏折叠、抽屉焦点/ Escape、规则搜索取消与 839/840 断点')
+    ok('手机顶栏折叠、全局底栏与更多面板、规则搜索取消与 839/840 断点')
   } finally {
     await mobile.context.close()
   }
@@ -659,6 +706,10 @@ try {
       .locator('header.coui-topbar')
       .evaluate((node) => getComputedStyle(node).transitionDuration)
     assert(Number.parseFloat(duration) < 0.001, `系统减少动效时应禁用过渡，实际 ${duration}`)
+    const navDuration = await osReduce.page
+      .getByRole('navigation', { name: '主导航' })
+      .evaluate((node) => getComputedStyle(node).transitionDuration)
+    assert(Number.parseFloat(navDuration) < 0.001, `底栏在系统减少动效时应禁用过渡，实际 ${navDuration}`)
     assert(osReduce.errors.length === 0, `系统减少动效运行时错误: ${osReduce.errors.join(' | ')}`)
   } finally {
     await osReduce.context.close()
@@ -674,6 +725,11 @@ try {
     await userReduce.page.waitForTimeout(200)
     assert((await rootState(userReduce.page)).reduceMotion === 'true', '用户开关应生效')
     assert(await reduceSwitch.isChecked(), '用户开关应保持选中')
+    assert(
+      (await userReduce.page.getByRole('navigation', { name: '主导航' }).getAttribute('data-reduce-motion')) ===
+        'true',
+      '底栏应响应用户减少动效设置',
+    )
     await userReduce.page.reload({ waitUntil: 'domcontentloaded' })
     await waitHeading(userReduce.page, '偏好设置')
     assert(await reduceSwitch.isChecked(), '用户减少动效刷新后保留')
@@ -706,18 +762,23 @@ try {
   await page.getByText('最近告警', { exact: true }).waitFor({ timeout: 3000 })
   const opaque = await page.evaluate(() => {
     const header = document.querySelector('header.coui-topbar')
-    const popup = document.querySelector('.coui-material-pop')
+    const popup = [...document.querySelectorAll('.coui-material-pop')].find(
+      (node) => !node.classList.contains('coui-bottom-nav'),
+    )
+    const nav = document.querySelector('nav[aria-label="主导航"]')
     const read = (node) => {
       if (!node) return null
       const style = getComputedStyle(node)
       return { background: style.backgroundColor, filter: style.backdropFilter }
     }
-    return { header: read(header), popup: read(popup) }
+    return { header: read(header), popup: read(popup), nav: read(nav) }
   })
   assert(opaque.header && !opaque.header.background.endsWith(', 0)'), '顶栏应为不透明背景')
   assert(opaque.header.filter === 'none', `顶栏应禁用模糊，实际 ${opaque.header.filter}`)
   assert(opaque.popup && !opaque.popup.background.endsWith(', 0)'), '浮层应为不透明背景')
   assert(opaque.popup.filter === 'none', `浮层应禁用模糊，实际 ${opaque.popup.filter}`)
+  assert(opaque.nav && !opaque.nav.background.endsWith(', 0)'), '底栏应为不透明背景')
+  assert(opaque.nav.filter === 'none', `底栏应禁用模糊，实际 ${opaque.nav.filter}`)
   await page.keyboard.press('Escape')
   await cdp.send('Emulation.setEmulatedMedia', { features: [] })
   await page.emulateMedia({ forcedColors: 'none' })

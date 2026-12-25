@@ -67,7 +67,7 @@ export function ProxiesPage() {
 
   return (
     <div>
-      <PageHeader title="代理节点" description="选择策略组，查看候选节点、测速或切换出口。" actions={
+      <PageHeader title="代理节点" actions={
         <>
           <SoftBadge tone="accent" className="h-9 px-3"><ShieldCheck size={13} />{groups.length} 个策略组</SoftBadge>
           <IconButton label="刷新代理节点" onClick={reload}><RefreshCw size={15} /></IconButton>
@@ -76,7 +76,7 @@ export function ProxiesPage() {
       {proxies.isLoading ? <LoadingPanel rows={6} /> : proxies.isError ? (
         <ErrorPanel message={proxies.error.message} onRetry={reload} />
       ) : groups.length === 0 ? (
-        <EmptyState icon={<CircleOff size={20} />} title="没有可用的策略组" description="请检查 mihomo 配置并重新加载。" />
+        <EmptyState icon={<CircleOff size={20} />} title="没有可用的策略组" />
       ) : (
         <ul aria-label="策略组" className="grid gap-3 sm:grid-cols-2 min-[1200px]:grid-cols-3">
           {groups.map(group => (
@@ -106,7 +106,7 @@ export function ProxiesPage() {
         if (location.state?.fromGroupList) void navigate(-1)
         else setParams({}, { replace: true })
       }}>
-        <DialogContent finalFocus={trigger} className="flex max-h-[calc(100dvh-48px)] flex-col overflow-hidden rounded-[28px] p-4 sm:p-6 min-[840px]:w-[720px] [@media(max-height:440px)]:overflow-y-auto">
+        <DialogContent finalFocus={trigger} className="flex max-h-[calc(100dvh-48px)] flex-col overflow-hidden p-4 sm:p-6 min-[840px]:w-[720px] [@media(max-height:440px)]:overflow-y-auto">
           <DialogDismiss />
           {proxyMap && isGroup(active) && <NodePicker key={active.name} activeGroup={active} proxyMap={proxyMap} />}
         </DialogContent>
